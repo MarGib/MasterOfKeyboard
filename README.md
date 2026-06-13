@@ -14,8 +14,11 @@ Interaktywna aplikacja wspomagająca naukę pisania bezwzrokowego.
 - wersjonowany zapis pełnej historii treningów w przeglądarce,
 - wiarygodne statystyki WPM, dokładności, poprawek i czasu treningu,
 - prawdziwa seria dni oraz konfigurowalny dzienny cel,
-- profil treningowy uwzględniający Windows, macOS lub Linux,
-- sześć motywów: Noc, Zmierzch, Neon, Jasny, Krem i Niebo.
+- profil treningowy uwzględniający grupę wiekową oraz Windows, macOS lub Linux,
+- osobny tryb dziecięcy z przewodnikami Klawikiem i Iskrą, prostszym językiem,
+  wspierającymi komunikatami oraz motywatorami reagującymi na przebieg ćwiczenia,
+- osiem motywów, w tym dziecięce warianty Cukierki i Kosmos,
+- trening na własnym tekście oraz możliwość instalacji aplikacji jako PWA.
 
 ## Publiczna wersja
 

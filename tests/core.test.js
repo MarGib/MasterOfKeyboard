@@ -42,12 +42,13 @@ test("migrates legacy progress without losing lessons or sessions", () => {
     totalChars: 400,
     dailySeconds: 120
   }, new Date(2026, 5, 13, 12));
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
   assert.deepEqual(migrated.completed, [0, 1]);
   assert.equal(migrated.sessions[0].kind, "game");
   assert.equal(migrated.sessions[0].wpm, null);
   assert.equal(migrated.totalCorrectChars, 400);
   assert.equal(migrated.activityDays["2026-06-13"], 120);
+  assert.equal(migrated.profile.audience, "adult");
   assert.deepEqual(migrated.technique.rhythmIntervals, []);
 });
 
@@ -79,10 +80,17 @@ test("best WPM ignores games, tutorials and very short sessions", () => {
 
 test("records daily activity and total time", () => {
   const progress = core.createDefaultProgress(new Date(2026, 5, 13, 10));
+  assert.equal(progress.profile.audience, "adult");
   core.recordActivity(progress, 95, new Date(2026, 5, 13, 11));
   core.recordActivity(progress, 25, new Date(2026, 5, 13, 12));
   assert.equal(progress.totalSeconds, 120);
   assert.equal(progress.activityDays["2026-06-13"], 120);
+});
+
+test("preserves a selected age group when migrating progress", () => {
+  const progress = core.migrateProgress({ profile: { audience: "child-young", platform: "windows", goal: "start", configured: true } });
+  assert.equal(progress.profile.audience, "child-young");
+  assert.equal(progress.profile.configured, true);
 });
 
 test("detects the finger movement direction for keyboard rows", () => {

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20260613-9">
+  <link rel="stylesheet" href="styles.css?v=20260614-1">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -71,7 +71,7 @@
       </div>
 
       <div class="theme-picker">
-        <span>Motyw interfejsu · 3 ciemne / 3 jasne</span>
+        <span>Motyw interfejsu · także dla dzieci</span>
         <div>
           <button class="active" data-theme="dark" aria-label="Motyw nocny"><i></i>Noc</button>
           <button data-theme="dusk" aria-label="Motyw zmierzch"><i></i>Zmierzch</button>
@@ -79,6 +79,8 @@
           <button data-theme="light" aria-label="Motyw jasny"><i></i>Jasny</button>
           <button data-theme="cream" aria-label="Motyw kremowy"><i></i>Krem</button>
           <button data-theme="sky" aria-label="Motyw błękitny"><i></i>Niebo</button>
+          <button data-theme="kid-candy" aria-label="Motyw dziecięcy cukierkowy"><i></i>Cukierki</button>
+          <button data-theme="kid-space" aria-label="Motyw dziecięcy kosmiczny"><i></i>Kosmos</button>
         </div>
       </div>
 
@@ -108,16 +110,22 @@
       <header class="topbar">
         <button class="mobile-menu" aria-label="Otwórz menu"><span></span><span></span><span></span></button>
         <div class="welcome">
-          <span class="eyebrow">Twój trening</span>
-          <h1>Dzień dobry, Mistrzu</h1>
+          <span class="eyebrow" id="welcome-kicker">Twój trening</span>
+          <h1 id="welcome-title">Dzień dobry, Mistrzu</h1>
         </div>
         <div class="top-actions">
           <button class="install-app-button" id="install-app" hidden><span>↓</span> Zainstaluj</button>
           <div class="spark-pill" title="Iskry zdobywane za regularny trening"><span class="spark-mark">✦</span><strong id="focus-points">0</strong><span>iskier</span></div>
           <div class="streak-pill"><span class="streak-flame">◆</span><strong id="streak-days">1</strong><span>dzień serii</span></div>
-          <div class="profile">MK</div>
+          <button class="profile" id="profile-shortcut" aria-label="Otwórz ustawienia profilu">MK</button>
         </div>
       </header>
+
+      <article class="motivation-banner" id="motivation-banner" data-tone="ready">
+        <div class="companion-face" id="companion-face">✦</div>
+        <div><span id="companion-name">TRENER</span><strong id="motivation-title">Każda spokojna próba buduje pewność</strong><p id="motivation-copy">Dokładność jest fundamentem szybkości. Zacznij we własnym rytmie.</p></div>
+        <div class="motivation-sparks"><i></i><i></i><i></i></div>
+      </article>
 
       <section class="view active" id="practice-view">
         <div class="section-heading">
@@ -496,8 +504,9 @@
           <div class="best-result"><span>Najlepsze tempo</span><strong><span id="best-wpm">0</span> WPM</strong><small>Twój kwalifikowany rekord</small></div>
         </div>
         <article class="profile-settings-card">
-          <div class="card-title"><div><span class="eyebrow">Profil treningowy</span><h3>Ćwicz na swojej klawiaturze i według własnego celu</h3></div><span class="data-version">DANE V3</span></div>
+          <div class="card-title"><div><span class="eyebrow">Profil treningowy</span><h3>Ćwicz na swojej klawiaturze i według własnego celu</h3></div><span class="data-version">DANE V4</span></div>
           <div class="profile-settings-grid">
+            <label>Grupa wiekowa<select id="profile-audience"><option value="adult">Dorosły</option><option value="child-young">Dziecko 6–9 lat</option><option value="child-older">Dziecko 10–12 lat</option><option value="teen">Nastolatek 13–17 lat</option></select></label>
             <label>System i klawiatura<select id="profile-platform"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select></label>
             <label>Główny cel<select id="profile-goal"><option value="start">Nauka od podstaw</option><option value="accuracy">Większa dokładność</option><option value="speed">Większa szybkość</option><option value="work">Sprawniejsze pisanie w pracy</option><option value="programming">Pisanie kodu</option></select></label>
             <label>Dzienny cel<select id="profile-daily-goal"><option value="5">5 minut</option><option value="10">10 minut</option><option value="15">15 minut</option><option value="20">20 minut</option><option value="30">30 minut</option></select></label>
@@ -565,8 +574,9 @@
     <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
       <span class="result-badge">TWÓJ PROFIL TRENINGOWY</span>
       <h2 id="profile-modal-title">Dopasujmy pierwszy trening</h2>
-      <p>Wybierz klawiaturę i najważniejszy cel. Możesz później zmienić te ustawienia w widoku postępów.</p>
+      <p>Wybierz grupę wiekową, klawiaturę i najważniejszy cel. Język, motywatory oraz wygląd dopasują się do użytkownika.</p>
       <div class="profile-modal-fields">
+        <label>Grupa wiekowa<select id="onboarding-audience"><option value="adult">Dorosły</option><option value="child-young">Dziecko 6–9 lat</option><option value="child-older">Dziecko 10–12 lat</option><option value="teen">Nastolatek 13–17 lat</option></select></label>
         <label>System i klawiatura<select id="onboarding-platform"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select></label>
         <label>Najważniejszy cel<select id="onboarding-goal"><option value="start">Nauka od podstaw</option><option value="accuracy">Większa dokładność</option><option value="speed">Większa szybkość</option><option value="work">Sprawniejsze pisanie w pracy</option><option value="programming">Pisanie kodu</option></select></label>
         <label>Dzienny cel<select id="onboarding-daily-goal"><option value="5">5 minut</option><option value="10" selected>10 minut</option><option value="15">15 minut</option><option value="20">20 minut</option><option value="30">30 minut</option></select></label>
@@ -576,7 +586,7 @@
   </div>
   <div class="toast" id="toast"></div>
 
-  <script src="core.js?v=20260613-9"></script>
-  <script src="app.js?v=20260613-9"></script>
+  <script src="core.js?v=20260614-1"></script>
+  <script src="app.js?v=20260614-1"></script>
 </body>
 </html>

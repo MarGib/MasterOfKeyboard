@@ -1,10 +1,10 @@
-const CACHE_NAME = "master-of-keyboard-20260613-9";
+const CACHE_NAME = "master-of-keyboard-20260614-1";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=20260613-9",
-  "./core.js?v=20260613-9",
-  "./app.js?v=20260613-9",
+  "./styles.css?v=20260614-1",
+  "./core.js?v=20260614-1",
+  "./app.js?v=20260614-1",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",

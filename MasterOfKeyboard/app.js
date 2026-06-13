@@ -147,6 +147,44 @@ const customTrainingTheory = {
   check: ["Patrz na tekst i bieżący znak.", "Nie przyspieszaj na łatwych słowach.", "Po błędzie spokojnie odzyskaj pozycję bazową."],
   avoid: "Nie wklejaj bardzo długiego tekstu na jedną sesję. Krótszy, ukończony trening daje lepszą informację zwrotną."
 };
+const audienceProfiles = {
+  adult: {
+    name: "Trener", face: "✦", avatar: "MK", kicker: "Twój trening", greeting: "Dzień dobry, Mistrzu",
+    ready: ["Każda spokojna próba buduje pewność", "Dokładność jest fundamentem szybkości. Zacznij we własnym rytmie."],
+    progress: ["Dobry kierunek. Utrzymuj równy rytm", "Pisz lekko i pozwalaj palcom wracać na pozycję bazową."],
+    streak: ["Technika jest stabilna", "To dobry moment na niewielkie, kontrolowane przyspieszenie."],
+    recover: ["Błąd jest informacją, nie porażką", "Zwolnij na moment, odzyskaj pozycję bazową i wróć do rytmu."],
+    finish: ["Końcówka sesji. Zachowaj jakość", "Nie śpiesz się na ostatnich znakach. Dokończ równie dokładnie."],
+    result: ["Świetna robota!", "Spokojna, ukończona sesja to kolejny krok do pełnej swobody."]
+  },
+  "child-young": {
+    name: "Klawik", face: "🤖", avatar: "🤖", kicker: "Misja klawiaturowa", greeting: "Cześć, Bohaterze Klawiszy!",
+    ready: ["Gotowi na klawiaturową przygodę?", "Każdy klawisz to mały krok do wielkiej supermocy!"],
+    progress: ["Brawo, idzie Ci coraz lepiej! 🌟", "Palce świetnie odnajdują drogę. Pisz spokojnie dalej."],
+    streak: ["Ale seria! Klawik jest pod wrażeniem! 🚀", "Utrzymaj ten rytm i zbieraj kolejne poprawne znaki."],
+    recover: ["Ups! Nic nie szkodzi 💛", "Każdy mistrz czasem się myli. Znajdź F i J i spróbuj ponownie."],
+    finish: ["Meta już blisko! 🏁", "Jeszcze kilka spokojnych znaków i misja będzie ukończona."],
+    result: ["Misja wykonana! 🎉", "Twoje palce zdobyły nową klawiaturową supermoc!"]
+  },
+  "child-older": {
+    name: "Iskra", face: "⭐", avatar: "⭐", kicker: "Twoja klawiaturowa wyprawa", greeting: "Hej, Mistrzu Klawiszy!",
+    ready: ["Nowe wyzwanie czeka!", "Zacznij spokojnie, a potem spróbuj pobić własną serię."],
+    progress: ["Świetnie! Rytm robi się coraz pewniejszy ✨", "Każdy poprawny znak wzmacnia pamięć Twoich palców."],
+    streak: ["Mocna seria! Tak trenuje mistrz 🔥", "Utrzymaj dokładność i zobacz, jak daleko dojdziesz."],
+    recover: ["Spokojnie, błąd pokazuje drogę", "Popraw ułożenie dłoni i wróć do gry bez pośpiechu."],
+    finish: ["Ostatnia prosta! 🚀", "Nie oddawaj dokładności za pośpiech. Dokończ w swoim rytmie."],
+    result: ["Poziom zaliczony! 🏆", "Dobra robota. Twój refleks i pamięć palców właśnie urosły."]
+  },
+  teen: {
+    name: "Nova", face: "🚀", avatar: "N", kicker: "Twój trening umiejętności", greeting: "Cześć, czas podkręcić umiejętności",
+    ready: ["Nowa sesja, nowy rekord do pobicia", "Najpierw złap rytm. Szybkość pojawi się chwilę później."],
+    progress: ["Dobry flow. Utrzymaj go", "Równe tempo daje więcej niż chaotyczne przyspieszenie."],
+    streak: ["Solidna seria. Możesz lekko przyspieszyć 🔥", "Kontroluj dokładność i spróbuj utrzymać ten poziom."],
+    recover: ["Reset rytmu i jedziemy dalej", "Jeden błąd niczego nie przekreśla. Wróć na F i J."],
+    finish: ["Domknij sesję bez utraty dokładności", "Ostatnie znaki też liczą się do Twojego wyniku."],
+    result: ["Dobra sesja. Wynik zapisany 🚀", "Sprawdź diagnozę i w kolejnej próbie popraw własny wynik."]
+  }
+};
 
 let progress = loadProgress();
 let activeView = "practice";
@@ -204,6 +242,7 @@ function freshTutorialSession(text) {
 
 function init() {
   applyTheme(activeTheme);
+  applyAudienceMode();
   updateSoundControl();
   buildKeyboards();
   buildLessonTrack();
@@ -312,6 +351,40 @@ function lessonForFocus(keys = []) {
 function trendCopy(delta, unit = "") {
   if (!delta) return "Stabilnie względem poprzednich prób";
   return `${delta > 0 ? "↑" : "↓"} ${Math.abs(delta)}${unit} względem poprzednich prób`;
+}
+
+function audienceProfile() {
+  return audienceProfiles[progress.profile.audience] || audienceProfiles.adult;
+}
+
+function sessionMotivationState(session = practice) {
+  if (!session.attempts) return "ready";
+  const accuracy = session.attempts ? Math.round(session.correctKeystrokes / session.attempts * 100) : 100;
+  if (accuracy < 82 && session.attempts >= 5) return "recover";
+  if (session.index >= session.text.length * .82) return "finish";
+  if (session.streak >= 10) return "streak";
+  return "progress";
+}
+
+function renderMotivation(state = "ready") {
+  const profile = audienceProfile();
+  const copy = profile[state] || profile.ready;
+  document.getElementById("motivation-banner").dataset.tone = state;
+  setText("companion-face", profile.face);
+  setText("companion-name", profile.name);
+  setText("motivation-title", copy[0]);
+  setText("motivation-copy", copy[1]);
+}
+
+function applyAudienceMode() {
+  const id = progress.profile.audience || "adult";
+  const profile = audienceProfile();
+  document.body.dataset.audience = id;
+  setText("welcome-kicker", profile.kicker);
+  setText("welcome-title", profile.greeting);
+  setText("profile-shortcut", profile.avatar);
+  document.getElementById("profile-shortcut").title = `Profil: ${profile.name}`;
+  renderMotivation(activeView === "practice" ? sessionMotivationState(practice) : "ready");
 }
 
 function polishCount(value, one, few, many) {
@@ -467,6 +540,7 @@ function renderPractice() {
   setText("next-key", next === " " ? "SPACJA" : next.toUpperCase());
   renderLessonTheory();
   renderLiveCoach();
+  renderMotivation(sessionMotivationState(practice));
   highlightExpected(next);
   highlightFinger(next);
 }
@@ -500,6 +574,7 @@ function renderTutorial() {
   renderTutorialTheory();
   renderTutorialSteps();
   if (activeView === "tutorial") {
+    renderMotivation(tutorial.errors && accuracy < stage.minAccuracy ? "recover" : tutorial.index > tutorial.text.length * .7 ? "finish" : tutorial.index ? "progress" : "ready");
     highlightExpected(next === "✓" ? "" : next);
     highlightFinger(next === "✓" ? "" : next);
   }
@@ -514,6 +589,19 @@ function renderTutorialSteps() {
 }
 
 function tutorialFeedback(stage, accuracy) {
+  const audience = progress.profile.audience || "adult";
+  if (audience === "child-young") {
+    if (!tutorial.attempts) return `Klawik czeka! Potrzebujemy ${stage.minAccuracy}% dokładności. Zacznij od świecącego klawisza.`;
+    if (tutorial.errors && accuracy < stage.minAccuracy) return `Nic nie szkodzi! Znajdź F i J i spróbuj spokojniej. Masz już ${accuracy}%.`;
+    if (tutorial.index > tutorial.text.length * .7) return "Meta blisko! Utrzymaj spokojny rytm do końca.";
+    return "Super! Po każdym znaku pozwól palcowi wrócić na swoje miejsce.";
+  }
+  if (audience === "child-older" || audience === "teen") {
+    if (!tutorial.attempts) return `Cel tej misji: ${stage.minAccuracy}% dokładności. Zacznij od podświetlonego klawisza.`;
+    if (tutorial.errors && accuracy < stage.minAccuracy) return `Zresetuj rytm i spróbuj spokojniej. Aktualna dokładność: ${accuracy}%.`;
+    if (tutorial.index > tutorial.text.length * .7) return "Ostatnia prosta. Zachowaj dokładność do końca.";
+    return "Dobry ruch. Pozwól palcowi wrócić na bazę po każdym znaku.";
+  }
   if (!tutorial.attempts) return `Wymagana dokładność: ${stage.minAccuracy}%. Zacznij od podświetlonego klawisza.`;
   if (tutorial.errors && accuracy < stage.minAccuracy) return `Zwolnij i wróć palcem na pozycję bazową. Dokładność: ${accuracy}%.`;
   if (tutorial.index > tutorial.text.length * .7) return "Świetnie. Utrzymaj spokojny rytm do końca.";
@@ -680,14 +768,16 @@ function finishPractice() {
   setText("result-wpm", metrics.wpm);
   setText("result-accuracy", metrics.accuracy);
   setText("result-streak", practice.bestStreak);
+  const audienceResult = audienceProfile().result;
   setText("result-badge", customPractice ? "WŁASNY TEKST UKOŃCZONY" : adaptivePractice ? "TRENING UKOŃCZONY" : "LEKCJA UKOŃCZONA");
-  setText("result-title", customPractice ? "Tekst opanowany!" : "Świetna robota!");
-  setText("result-copy", customPractice ? "Wynik i pełna analiza techniki zostały zapisane. Możesz poprawić ten tekst albo wkleić kolejny." : "Twoje palce właśnie zrobiły kolejny krok do pełnej swobody.");
+  setText("result-title", progress.profile.audience === "adult" && customPractice ? "Tekst opanowany!" : audienceResult[0]);
+  setText("result-copy", progress.profile.audience === "adult" && customPractice ? "Wynik i pełna analiza techniki zostały zapisane. Możesz poprawić ten tekst albo wkleić kolejny." : audienceResult[1]);
   document.getElementById("next-lesson").textContent = customPractice ? "Wklej kolejny tekst" : adaptivePractice ? "Zobacz nową diagnozę" : "Następna lekcja";
   document.getElementById("result-modal").classList.add("open");
   document.getElementById("result-modal").setAttribute("aria-hidden", "false");
   buildLessonTrack();
   renderProgress();
+  renderMotivation("finish");
   tone(660, .08); setTimeout(() => tone(820, .12), 90);
 }
 
@@ -798,10 +888,30 @@ function finishSpeed() {
   document.getElementById("start-speed").textContent = "Nowa próba";
   setText("speed-action-hint", "Kliknij, aby przygotować nowy tekst");
   renderProgress();
+  renderMotivation(metrics.accuracy < 88 ? "recover" : metrics.accuracy >= 95 ? "streak" : "finish");
   showToast(`Test zakończony: ${metrics.wpm} WPM, dokładność ${metrics.accuracy}%`);
 }
 
 function speedResultTitle(metrics, chars) {
+  const audience = progress.profile.audience || "adult";
+  if (audience === "child-young") {
+    if (!chars) return "Klawik czeka na pierwsze znaki";
+    if (metrics.accuracy >= 95) return "Supercelnie! 🌟";
+    if (metrics.wpm >= 25) return "Ale szybkie palce! 🚀";
+    return "Pierwsza misja wykonana!";
+  }
+  if (audience === "child-older") {
+    if (!chars) return "Czas rozpocząć wyzwanie";
+    if (metrics.accuracy >= 95) return "Precyzja mistrzowska! 🏆";
+    if (metrics.wpm >= 30) return "Świetny klawiaturowy sprint!";
+    return "Dobry start. Kolejny rekord czeka!";
+  }
+  if (audience === "teen") {
+    if (!chars) return "Rekord jeszcze czeka";
+    if (metrics.accuracy >= 95) return "Bardzo czysty wynik";
+    if (metrics.wpm >= 35) return "Dobre tempo. Jest flow";
+    return "Solidny punkt startowy";
+  }
   if (!chars) return "Czekamy na pierwsze znaki";
   if (metrics.accuracy >= 96 && metrics.wpm >= 45) return "Świetne tempo i precyzja";
   if (metrics.accuracy >= 94) return "Bardzo dobra dokładność";
@@ -810,6 +920,20 @@ function speedResultTitle(metrics, chars) {
 }
 
 function speedResultCopy(metrics, chars) {
+  const audience = progress.profile.audience || "adult";
+  if (audience === "child-young") {
+    if (!chars) return "W kolejnej próbie zacznij pisać, gdy tylko licznik ruszy.";
+    if (metrics.accuracy < 90) return "Zwolnij troszkę. Celne znaki dają najwięcej klawiaturowej mocy!";
+    return "Klawik bije brawo! Spróbuj jeszcze raz i utrzymaj swoją serię.";
+  }
+  if (audience === "child-older") {
+    if (metrics.accuracy < 90) return "Następnym razem postaw na celność. Szybkość dogoni Cię sama.";
+    return "Świetna próba. Teraz spróbuj poprawić własny wynik, nie tracąc dokładności.";
+  }
+  if (audience === "teen") {
+    if (metrics.accuracy < 90) return "Zwolnij minimalnie i wyczyść błędy. Wynik szybko pójdzie w górę.";
+    return "Dobry wynik. Kolejna próba może być szybsza, jeśli utrzymasz ten sam flow.";
+  }
   if (!chars) return "W kolejnej próbie zacznij pisać od razu po uruchomieniu licznika.";
   if (metrics.accuracy < 90) return "Zwolnij odrobinę w kolejnej próbie. Dokładność szybko przełoży się na większe tempo.";
   if (metrics.accuracy < 96) return "Rytm jest dobry. Skup się na najtrudniejszych znakach, aby ograniczyć drobne błędy.";
@@ -903,6 +1027,7 @@ function startGame() {
   document.getElementById("game-overlay").classList.add("hidden");
   document.getElementById("start-game").textContent = "Zagraj ponownie";
   updateGameHud();
+  renderMotivation("ready");
   if (currentGameMode().type === "falling") game.raf = requestAnimationFrame(gameLoop);
   else startArcadeMode();
 }
@@ -963,6 +1088,7 @@ function hitGameLetter(key) {
     showMistakeBubble(key);
     feedbackSound("wrong");
     updateGameHud();
+    renderMotivation("recover");
     return;
   }
   const item = matches[0];
@@ -979,6 +1105,7 @@ function hitGameLetter(key) {
   if (game.levelHits >= 10 && game.level < 10) levelUpGame();
   feedbackSound("correct");
   updateGameHud();
+  renderMotivation(game.combo >= 10 ? "streak" : "progress");
 }
 
 function missLetter(item) {
@@ -990,6 +1117,7 @@ function missLetter(item) {
   removeGameItem(item, "missed");
   updateGameHud();
   feedbackSound("wrong");
+  renderMotivation("recover");
   if (game.lives <= 0) endGame();
 }
 
@@ -1096,6 +1224,7 @@ function handleArcadeKey(key) {
     showMistakeBubble(key);
     feedbackSound("wrong");
     updateGameHud();
+    renderMotivation("recover");
     if (game.lives <= 0) endGame();
     return;
   }
@@ -1112,6 +1241,7 @@ function handleArcadeKey(key) {
   if (game.index >= game.target.length) completeArcadeRound();
   else renderArcadeChallenge();
   updateGameHud();
+  renderMotivation(game.combo >= 10 ? "streak" : "progress");
 }
 
 function completeArcadeRound() {
@@ -1159,8 +1289,13 @@ function endGame() {
   const overlay = document.getElementById("game-overlay");
   overlay.classList.remove("hidden");
   overlay.querySelector(".game-kicker").textContent = "KONIEC GRY";
-  overlay.querySelector("h2").textContent = `${game.score} punktów`;
-  overlay.querySelector("p").textContent = `${mode.title}: poziom ${game.level}, ${game.hits} poprawnych znaków i najlepsza seria ${game.bestCombo}. Jeszcze jedna próba?`;
+  const audience = progress.profile.audience || "adult";
+  overlay.querySelector("h2").textContent = audience === "child-young" ? `${game.score} punktów! 🎉` : audience === "child-older" ? `${game.score} punktów! 🏆` : `${game.score} punktów`;
+  overlay.querySelector("p").textContent = audience === "child-young"
+    ? `Brawo! Klawik naliczył ${game.hits} poprawnych znaków i serię ${game.bestCombo}. Ruszamy na kolejną misję?`
+    : audience === "child-older"
+      ? `${mode.title}: zdobyty poziom ${game.level}, ${game.hits} celnych znaków i seria ${game.bestCombo}. Spróbujesz pobić wynik?`
+      : `${mode.title}: poziom ${game.level}, ${game.hits} poprawnych znaków i najlepsza seria ${game.bestCombo}. Jeszcze jedna próba?`;
   document.getElementById("start-game").textContent = "Zagraj ponownie";
   const accuracy = game.hits + game.misses ? Math.round(game.hits / (game.hits + game.misses) * 100) : 0;
   const durationSeconds = game.started ? Math.max(1, Math.round((endedAt - game.started) / 1000)) : 0;
@@ -1180,6 +1315,7 @@ function endGame() {
   }), durationSeconds);
   saveProgress();
   renderProgress();
+  renderMotivation(game.bestCombo >= 10 ? "streak" : game.misses > game.hits / 2 ? "recover" : "finish");
 }
 
 function updateGameHud() {
@@ -1312,24 +1448,35 @@ function renderProfile() {
   const profile = progress.profile;
   const goal = goalDetails[profile.goal] || goalDetails.start;
   const platform = platformDetails[profile.platform] || "Wybierz system, aby otrzymywać właściwe wskazówki dla znaków specjalnych.";
+  const audience = audienceProfile();
+  const audienceSelect = document.getElementById("profile-audience");
   const platformSelect = document.getElementById("profile-platform");
   const goalSelect = document.getElementById("profile-goal");
   const dailySelect = document.getElementById("profile-daily-goal");
+  if (audienceSelect) audienceSelect.value = profile.audience || "adult";
   if (platformSelect) platformSelect.value = profile.platform || "windows";
   if (goalSelect) goalSelect.value = profile.goal || "start";
   if (dailySelect) dailySelect.value = String(profile.dailyGoalMinutes || 10);
-  setText("profile-guidance", `${goal.guidance} ${platform}`);
+  setText("profile-guidance", `${audience.name} dopasowuje motywatory i język aplikacji do wybranej grupy wiekowej. ${goal.guidance} ${platform}`);
   setText("daily-goal-minutes", profile.dailyGoalMinutes || 10);
+  applyAudienceMode();
   if (currentLesson === 6) renderLessonTheory();
 }
 
-function saveProfile(platform, goal, dailyGoalMinutes) {
+function saveProfile(platform, goal, dailyGoalMinutes, audience = "adult") {
+  const previousAudience = progress.profile.audience || "adult";
   progress.profile = {
     platform,
     goal,
+    audience,
     dailyGoalMinutes: Number(dailyGoalMinutes) || 10,
     configured: true
   };
+  if (audience !== previousAudience) {
+    if (audience === "child-young") applyTheme("kid-candy");
+    else if (audience === "child-older" || audience === "teen") applyTheme("kid-space");
+    else if (["kid-candy", "kid-space"].includes(activeTheme)) applyTheme("dark");
+  }
   saveProgress();
   renderProfile();
   renderProgress();
@@ -1337,12 +1484,13 @@ function saveProfile(platform, goal, dailyGoalMinutes) {
 
 function openProfileModal() {
   const modal = document.getElementById("profile-modal");
+  document.getElementById("onboarding-audience").value = progress.profile.audience || "adult";
   document.getElementById("onboarding-platform").value = progress.profile.platform || "windows";
   document.getElementById("onboarding-goal").value = progress.profile.goal || "start";
   document.getElementById("onboarding-daily-goal").value = String(progress.profile.dailyGoalMinutes || 10);
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
-  document.getElementById("onboarding-platform").focus();
+  document.getElementById("onboarding-audience").focus();
 }
 
 function closeProfileModal() {
@@ -1607,6 +1755,7 @@ function switchView(name) {
   if (name === "custom") document.getElementById("custom-text-input").focus();
   if (name === "trainer") renderTrainer();
   if (name === "progress") renderProgress();
+  renderMotivation(name === "practice" ? sessionMotivationState(practice) : "ready");
   syncActiveGuidance();
 }
 
@@ -1669,6 +1818,7 @@ function initPwa() {
 function bindEvents() {
   document.querySelectorAll(".nav-item").forEach(item => item.addEventListener("click", () => switchView(item.dataset.view)));
   document.querySelector(".mobile-menu").addEventListener("click", () => document.querySelector(".sidebar").classList.toggle("open"));
+  document.getElementById("profile-shortcut").addEventListener("click", openProfileModal);
   document.getElementById("start-interface-tour").addEventListener("click", startInterfaceTour);
   document.getElementById("start-technique-show").addEventListener("click", openTechniqueShow);
   document.getElementById("tour-skip").addEventListener("click", () => finishInterfaceTour(true));
@@ -1784,11 +1934,12 @@ function bindEvents() {
     if (soundOn) feedbackSound("correct");
   });
   document.querySelectorAll(".theme-picker [data-theme]").forEach(button => button.addEventListener("click", () => applyTheme(button.dataset.theme)));
-  ["profile-platform", "profile-goal", "profile-daily-goal"].forEach(id => document.getElementById(id).addEventListener("change", () => {
+  ["profile-audience", "profile-platform", "profile-goal", "profile-daily-goal"].forEach(id => document.getElementById(id).addEventListener("change", () => {
     saveProfile(
       document.getElementById("profile-platform").value,
       document.getElementById("profile-goal").value,
-      document.getElementById("profile-daily-goal").value
+      document.getElementById("profile-daily-goal").value,
+      document.getElementById("profile-audience").value
     );
     showToast("Profil treningowy został zapisany");
   }));
@@ -1796,7 +1947,8 @@ function bindEvents() {
     saveProfile(
       document.getElementById("onboarding-platform").value,
       document.getElementById("onboarding-goal").value,
-      document.getElementById("onboarding-daily-goal").value
+      document.getElementById("onboarding-daily-goal").value,
+      document.getElementById("onboarding-audience").value
     );
     closeProfileModal();
     showToast("Profil gotowy. Zaczynamy trening!");
@@ -1860,7 +2012,7 @@ function updateSoundControl() {
 }
 
 function applyTheme(theme) {
-  activeTheme = ["dark", "dusk", "neon", "light", "cream", "sky"].includes(theme) ? theme : "dark";
+  activeTheme = ["dark", "dusk", "neon", "light", "cream", "sky", "kid-candy", "kid-space"].includes(theme) ? theme : "dark";
   document.body.dataset.theme = activeTheme;
   localStorage.setItem("mok-theme", activeTheme);
   document.querySelectorAll(".theme-picker [data-theme]").forEach(button => button.classList.toggle("active", button.dataset.theme === activeTheme));
@@ -1959,7 +2111,8 @@ function closeModal() {
 
 function showToast(message) {
   const toast = document.getElementById("toast");
-  toast.textContent = message;
+  const profile = audienceProfile();
+  toast.textContent = (progress.profile.audience || "adult") === "adult" ? message : `${profile.face} ${message}`;
   toast.classList.add("show");
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => toast.classList.remove("show"), 2600);
