@@ -179,11 +179,11 @@ function saveProgress() {
 }
 
 function freshSession(text) {
-  return { text, index: 0, typed: [], errors: 0, correct: 0, attempts: 0, correctKeystrokes: 0, incorrectKeystrokes: 0, corrections: 0, streak: 0, bestStreak: 0, started: 0, ended: false };
+  return { text, index: 0, typed: [], errors: 0, correct: 0, attempts: 0, correctKeystrokes: 0, incorrectKeystrokes: 0, corrections: 0, streak: 0, bestStreak: 0, started: 0, ended: false, promptAt: performance.now(), lastKeyAt: 0, intervals: [], reactionTimes: [] };
 }
 
 function freshTutorialSession(text) {
-  return { text, index: 0, typed: [], attempts: 0, errors: 0, correct: 0, started: 0, ended: false };
+  return { text, index: 0, typed: [], attempts: 0, errors: 0, correct: 0, started: 0, ended: false, promptAt: performance.now(), lastKeyAt: 0, intervals: [], reactionTimes: [] };
 }
 
 function init() {
@@ -289,9 +289,17 @@ function trendCopy(delta, unit = "") {
   return `${delta > 0 ? "↑" : "↓"} ${Math.abs(delta)}${unit} względem poprzednich prób`;
 }
 
+function polishCount(value, one, few, many) {
+  const number = Math.abs(Number(value) || 0);
+  if (number === 1) return one;
+  if (number % 10 >= 2 && number % 10 <= 4 && (number % 100 < 12 || number % 100 > 14)) return few;
+  return many;
+}
+
 function renderLiveCoach() {
   const analysis = Core.coachAnalysis(progress);
   const metrics = sessionMetrics(practice);
+  const rhythm = Core.rhythmAnalysis(practice.intervals);
   const strip = document.getElementById("smart-coach-strip");
   let state = analysis.stage;
   let title = adaptivePractice ? `Ćwiczymy ${adaptiveFocusKeys.map(key => key.toUpperCase()).join(" · ")}` : analysis.title;
@@ -306,6 +314,10 @@ function renderLiveCoach() {
     state = "repair";
     title = "Za dużo korekt zabiera rytm";
     copy = "Po błędzie zatrzymaj się na moment, odzyskaj pozycję bazową i dopiero wtedy pisz dalej.";
+  } else if (rhythm.sampleCount >= 8 && rhythm.consistency < 45) {
+    state = "rhythm";
+    title = "Wyrównaj odstępy między znakami";
+    copy = `Regularność tej sesji to ${rhythm.consistency}/100. Zwolnij odrobinę i spróbuj pisać jak do spokojnego metronomu.`;
   } else if (practice.streak >= 12 && metrics.accuracy >= analysis.targetAccuracy) {
     state = "pace";
     title = "Technika stabilna — możesz lekko przyspieszyć";
@@ -358,6 +370,42 @@ function renderTrainer() {
     <button data-trainer-action="adaptive"><b>2</b><span><strong>Trening klawiszy ${analysis.focusKeys.map(key => key.toUpperCase()).join(" · ")}</strong><small>Tekst generowany z większą liczbą trudnych znaków · około 4 min</small></span><em>Start</em></button>
     <button data-trainer-action="test"><b>3</b><span><strong>${analysis.stage === "pace" ? "Test szybkości" : "Sprawdzenie płynności"}</strong><small>Krótka próba kontrolna po treningu · 30 s</small></span><em>Sprawdź</em></button>`;
   document.getElementById("trainer-start-lesson").dataset.lesson = recommendedLesson;
+  renderTechniqueLab(analysis.technique);
+}
+
+function renderTechniqueLab(technique) {
+  const hasSamples = technique.sampleCount > 0;
+  setText("lab-sample-count", hasSamples ? `${technique.sampleCount.toLocaleString("pl-PL")} ${polishCount(technique.sampleCount, "pomiar", "pomiary", "pomiarów")}` : "Czeka na pierwsze pomiary");
+  setText("lab-reaction-average", hasSamples ? `${technique.averageReactionMs} ms` : "—");
+  setText("lab-reaction-copy", hasSamples ? "średni czas od podpowiedzi do naciśnięcia" : "Pisz w lekcji, samouczku lub teście, aby rozpocząć pomiar.");
+  document.getElementById("lab-slow-keys").innerHTML = technique.slowKeys.length
+    ? technique.slowKeys.map(item => `<div><kbd>${item.key.toUpperCase()}</kbd><span><strong>${item.averageMs} ms</strong><small>${item.count} ${polishCount(item.count, "próba", "próby", "prób")} · wolne ${item.slowRate}%</small></span></div>`).join("")
+    : `<p class="lab-empty">Najwolniejsze klawisze pojawią się po kilku znakach.</p>`;
+
+  const rhythm = technique.rhythm;
+  setText("lab-rhythm-score", rhythm.sampleCount >= 4 ? rhythm.consistency : "—");
+  setText("lab-rhythm-status", rhythm.status);
+  setText("lab-rhythm-copy", rhythm.sampleCount >= 4
+    ? `Średni odstęp ${rhythm.averageMs} ms · odchylenie ${rhythm.deviationMs} ms`
+    : "Potrzebujemy co najmniej kilku kolejnych naciśnięć.");
+  const rhythmMax = Math.max(1, ...rhythm.recent);
+  document.getElementById("lab-rhythm-bars").innerHTML = rhythm.recent.length
+    ? rhythm.recent.map(value => `<i style="height:${Math.max(12, value / rhythmMax * 100)}%"></i>`).join("")
+    : `<span class="lab-placeholder-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>`;
+
+  document.getElementById("lab-confusions").innerHTML = technique.confusions.length
+    ? technique.confusions.map(item => `<div><span><kbd>${item.expected.toUpperCase()}</kbd><b>→</b><kbd>${item.pressed.toUpperCase()}</kbd></span><strong>${item.count}×</strong><small>oczekiwano ${item.expected.toUpperCase()}, naciśnięto ${item.pressed.toUpperCase()}</small></div>`).join("")
+    : `<p class="lab-empty">Nie wykryto jeszcze powtarzalnych zamian klawiszy. To bardzo dobry znak.</p>`;
+
+  const fingers = technique.fingerStats.filter(item => item.id !== "thumbs");
+  document.getElementById("lab-finger-grid").innerHTML = fingers.map(item => {
+    const accuracy = item.accuracy === null ? "—" : `${item.accuracy}%`;
+    const status = item.accuracy === null ? "untrained" : item.accuracy < 85 ? "weak" : item.accuracy < 95 ? "learning" : "stable";
+    return `<div data-status="${status}"><span>${item.hand === "left" ? "LEWA" : "PRAWA"}</span><strong>${escapeHtml(item.label.replace(/^Lewy |^Prawy /, ""))}</strong><b>${accuracy}</b><small>${item.attempts ? `${item.averageMs || "—"} ms · ${item.attempts} ${polishCount(item.attempts, "próba", "próby", "prób")}` : "czeka na dane"}</small></div>`;
+  }).join("");
+  document.getElementById("lab-hand-balance").innerHTML = technique.handStats.map(item => `
+    <div><span>${item.hand === "left" ? "Lewa dłoń" : "Prawa dłoń"}</span><strong>${item.accuracy === null ? "—" : `${item.accuracy}%`}</strong><small>${item.attempts ? `${item.averageMs || "—"} ms średnio · ${item.attempts} ${polishCount(item.attempts, "próba", "próby", "prób")}` : "Brak pomiarów"}</small></div>`).join("");
+  setText("lab-weakest-finger", technique.weakestFinger ? `${technique.weakestFinger.label} · ${technique.weakestFinger.accuracy}%` : "Jeszcze nie wykryto");
 }
 
 function startAdaptiveTraining() {
@@ -447,6 +495,7 @@ function handleTutorial(event) {
   if (event.metaKey || event.ctrlKey || event.altKey || tutorial.ended || event.key.length !== 1) return;
   event.preventDefault();
   if (!tutorial.started) tutorial.started = Date.now();
+  const now = performance.now();
   const expected = tutorial.text[tutorial.index];
   const correct = event.key === expected || event.key.toLowerCase() === expected.toLowerCase();
   tutorial.attempts++;
@@ -464,6 +513,7 @@ function handleTutorial(event) {
     flashKey(event.code, false);
     feedbackSound("wrong");
   }
+  recordTechniqueInput(tutorial, expected, event.key, correct, now);
   renderTutorial();
   if (tutorial.index >= tutorial.text.length) finishTutorialStage();
 }
@@ -533,6 +583,7 @@ function handleTyping(event, session, mode) {
       session.corrections++;
       session.streak = 0;
     }
+    session.promptAt = performance.now();
     mode === "practice" ? renderPractice() : renderSpeed();
     return;
   }
@@ -542,6 +593,7 @@ function handleTyping(event, session, mode) {
     session.started = Date.now();
     if (mode === "speed") startSpeed();
   }
+  const now = performance.now();
   const expected = session.text[session.index];
   const correct = event.key === expected;
   session.attempts++;
@@ -561,6 +613,7 @@ function handleTyping(event, session, mode) {
     recordKeyResult(expected, false);
     feedbackSound("wrong");
   }
+  recordTechniqueInput(session, expected, event.key, correct, now);
   flashKey(event.code, correct);
   if (mode === "practice") {
     renderPractice();
@@ -1092,6 +1145,19 @@ function recordKeyResult(char, correct) {
   if (!/^[a-z]$/.test(key)) return;
   const bucket = correct ? progress.keyHits : progress.keyMisses;
   bucket[key] = (bucket[key] || 0) + 1;
+}
+
+function recordTechniqueInput(session, expected, pressed, correct, now = performance.now()) {
+  const reactionMs = session.promptAt ? now - session.promptAt : 0;
+  const intervalMs = session.lastKeyAt ? now - session.lastKeyAt : 0;
+  if (reactionMs >= 40 && reactionMs <= 5000) session.reactionTimes.push(reactionMs);
+  if (intervalMs >= 40 && intervalMs <= 3000) session.intervals.push(intervalMs);
+  session.reactionTimes = session.reactionTimes.slice(-120);
+  session.intervals = session.intervals.slice(-120);
+  session.lastKeyAt = now;
+  session.promptAt = now;
+  progress.technique = Core.recordTechniqueEvent(progress.technique, { expected, pressed, correct, reactionMs, intervalMs });
+  if (session.attempts % 10 === 0) saveProgress();
 }
 
 function renderProgress() {

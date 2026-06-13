@@ -5,7 +5,19 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const DATA_VERSION = 2;
+  const DATA_VERSION = 3;
+  const MAX_RHYTHM_INTERVALS = 240;
+  const FINGER_DEFINITIONS = [
+    { id: "left-pinky", label: "Lewy mały", hand: "left", keys: "`1qaz" },
+    { id: "left-ring", label: "Lewy serdeczny", hand: "left", keys: "2wsx" },
+    { id: "left-middle", label: "Lewy środkowy", hand: "left", keys: "3edc" },
+    { id: "left-index", label: "Lewy wskazujący", hand: "left", keys: "45rtfgvb" },
+    { id: "right-index", label: "Prawy wskazujący", hand: "right", keys: "67yuhjnm" },
+    { id: "right-middle", label: "Prawy środkowy", hand: "right", keys: "8ik," },
+    { id: "right-ring", label: "Prawy serdeczny", hand: "right", keys: "9ol." },
+    { id: "right-pinky", label: "Prawy mały", hand: "right", keys: "0p;/'-=[]\\" },
+    { id: "thumbs", label: "Kciuki", hand: "both", keys: " " }
+  ];
   const DEFAULT_PROFILE = {
     platform: "",
     goal: "",
@@ -30,6 +42,32 @@
     if ("`1234567890-=qwertyuiop[]\\".includes(key)) return "up";
     if ("zxcvbnm,./".includes(key)) return "down";
     return "";
+  }
+
+  function fingerForKey(char = "") {
+    const key = baseKey(char);
+    return FINGER_DEFINITIONS.find(item => item.keys.includes(key)) || null;
+  }
+
+  function createTechniqueData() {
+    return {
+      reactionByKey: {},
+      confusions: {},
+      rhythmIntervals: [],
+      fingerStats: {}
+    };
+  }
+
+  function migrateTechnique(raw = {}) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    return {
+      reactionByKey: source.reactionByKey && typeof source.reactionByKey === "object" ? { ...source.reactionByKey } : {},
+      confusions: source.confusions && typeof source.confusions === "object" ? { ...source.confusions } : {},
+      rhythmIntervals: Array.isArray(source.rhythmIntervals)
+        ? source.rhythmIntervals.map(value => number(value, 0)).filter(value => value >= 40 && value <= 3000).slice(-MAX_RHYTHM_INTERVALS)
+        : [],
+      fingerStats: source.fingerStats && typeof source.fingerStats === "object" ? { ...source.fingerStats } : {}
+    };
   }
 
   function dayKey(input = new Date()) {
@@ -60,6 +98,7 @@
       bestWpm: 0,
       keyHits: {},
       keyMisses: {},
+      technique: createTechniqueData(),
       activityDays: {},
       profile: { ...DEFAULT_PROFILE },
       createdAt: timestamp,
@@ -135,6 +174,7 @@
       totalSeconds: Math.max(0, number(source.totalSeconds, 0)),
       keyHits: source.keyHits && typeof source.keyHits === "object" ? { ...source.keyHits } : {},
       keyMisses: source.keyMisses && typeof source.keyMisses === "object" ? { ...source.keyMisses } : {},
+      technique: migrateTechnique(source.technique),
       activityDays,
       profile,
       createdAt: source.createdAt || base.createdAt,
@@ -251,6 +291,111 @@
     return values.length ? Math.round(values.reduce((sum, value) => sum + number(value, 0), 0) / values.length) : 0;
   }
 
+  function recordTechniqueEvent(technique, event = {}) {
+    const data = technique && typeof technique === "object" ? technique : createTechniqueData();
+    data.reactionByKey = data.reactionByKey && typeof data.reactionByKey === "object" ? data.reactionByKey : {};
+    data.confusions = data.confusions && typeof data.confusions === "object" ? data.confusions : {};
+    data.rhythmIntervals = Array.isArray(data.rhythmIntervals) ? data.rhythmIntervals : [];
+    data.fingerStats = data.fingerStats && typeof data.fingerStats === "object" ? data.fingerStats : {};
+    const expected = baseKey(event.expected);
+    const pressed = baseKey(event.pressed);
+    const correct = Boolean(event.correct);
+    const reactionMs = number(event.reactionMs, 0);
+    const intervalMs = number(event.intervalMs, 0);
+    const measurableKey = /^[a-z]$/.test(expected);
+
+    if (measurableKey && reactionMs >= 40 && reactionMs <= 5000) {
+      const current = data.reactionByKey[expected] || {};
+      data.reactionByKey[expected] = {
+        totalMs: Math.max(0, number(current.totalMs, 0)) + reactionMs,
+        count: Math.max(0, number(current.count, 0)) + 1,
+        slowCount: Math.max(0, number(current.slowCount, 0)) + (reactionMs >= 900 ? 1 : 0)
+      };
+    }
+    if (!correct && measurableKey && /^[a-z]$/.test(pressed) && expected !== pressed) {
+      const pair = `${expected}>${pressed}`;
+      data.confusions[pair] = Math.max(0, number(data.confusions[pair], 0)) + 1;
+    }
+    if (intervalMs >= 40 && intervalMs <= 3000) {
+      data.rhythmIntervals.push(intervalMs);
+      data.rhythmIntervals = data.rhythmIntervals.slice(-MAX_RHYTHM_INTERVALS);
+    }
+    const finger = fingerForKey(expected);
+    if (finger) {
+      const current = data.fingerStats[finger.id] || {};
+      data.fingerStats[finger.id] = {
+        attempts: Math.max(0, number(current.attempts, 0)) + 1,
+        correct: Math.max(0, number(current.correct, 0)) + (correct ? 1 : 0),
+        totalMs: Math.max(0, number(current.totalMs, 0)) + (reactionMs >= 40 && reactionMs <= 5000 ? reactionMs : 0),
+        reactionCount: Math.max(0, number(current.reactionCount, 0)) + (reactionMs >= 40 && reactionMs <= 5000 ? 1 : 0)
+      };
+    }
+    return data;
+  }
+
+  function rhythmAnalysis(intervals = []) {
+    const values = intervals.map(value => number(value, 0)).filter(value => value >= 40 && value <= 3000);
+    const mean = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+    const variance = values.length ? values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length : 0;
+    const deviation = Math.sqrt(variance);
+    const variation = mean ? deviation / mean : 0;
+    const consistency = values.length < 4 ? 0 : clamp(Math.round(100 - Math.min(100, variation * 115)), 0, 100);
+    const status = values.length < 4 ? "Brak danych" : consistency < 45 ? "Nierówny" : consistency < 70 ? "Rozwijający się" : "Stabilny";
+    return { sampleCount: values.length, averageMs: Math.round(mean), deviationMs: Math.round(deviation), consistency, status, recent: values.slice(-24) };
+  }
+
+  function analyzeTechnique(raw = {}) {
+    const technique = migrateTechnique(raw);
+    const reactionKeys = Object.entries(technique.reactionByKey).map(([key, value]) => {
+      const count = Math.max(0, number(value && value.count, 0));
+      const totalMs = Math.max(0, number(value && value.totalMs, 0));
+      const slowCount = Math.max(0, number(value && value.slowCount, 0));
+      return { key, count, averageMs: count ? Math.round(totalMs / count) : 0, slowRate: count ? Math.round(slowCount / count * 100) : 0 };
+    }).filter(item => item.count).sort((a, b) => b.averageMs - a.averageMs || b.count - a.count);
+    const reactionSamples = reactionKeys.reduce((sum, item) => sum + item.count, 0);
+    const averageReactionMs = reactionSamples
+      ? Math.round(reactionKeys.reduce((sum, item) => sum + item.averageMs * item.count, 0) / reactionSamples)
+      : 0;
+    const confusions = Object.entries(technique.confusions).map(([pair, count]) => {
+      const [expected, pressed] = pair.split(">");
+      return { expected, pressed, count: Math.max(0, number(count, 0)) };
+    }).filter(item => item.expected && item.pressed && item.count).sort((a, b) => b.count - a.count).slice(0, 8);
+    const fingerStats = FINGER_DEFINITIONS.map(definition => {
+      const value = technique.fingerStats[definition.id] || {};
+      const attempts = Math.max(0, number(value.attempts, 0));
+      const correct = Math.max(0, number(value.correct, 0));
+      const reactionCount = Math.max(0, number(value.reactionCount, 0));
+      return {
+        ...definition,
+        attempts,
+        correct,
+        accuracy: attempts ? Math.round(correct / attempts * 100) : null,
+        averageMs: reactionCount ? Math.round(Math.max(0, number(value.totalMs, 0)) / reactionCount) : 0
+      };
+    });
+    const handStats = ["left", "right"].map(hand => {
+      const fingers = fingerStats.filter(item => item.hand === hand);
+      const attempts = fingers.reduce((sum, item) => sum + item.attempts, 0);
+      const correct = fingers.reduce((sum, item) => sum + item.correct, 0);
+      const reactionSamples = fingers.reduce((sum, item) => sum + Math.max(0, number((technique.fingerStats[item.id] || {}).reactionCount, 0)), 0);
+      const totalMs = fingers.reduce((sum, item) => sum + Math.max(0, number((technique.fingerStats[item.id] || {}).totalMs, 0)), 0);
+      return { hand, attempts, accuracy: attempts ? Math.round(correct / attempts * 100) : null, averageMs: reactionSamples ? Math.round(totalMs / reactionSamples) : 0 };
+    });
+    const attemptedFingers = fingerStats.filter(item => item.attempts && item.id !== "thumbs");
+    const weakestFinger = attemptedFingers.sort((a, b) => (a.accuracy ?? 101) - (b.accuracy ?? 101) || b.averageMs - a.averageMs)[0] || null;
+    return {
+      sampleCount: reactionSamples,
+      averageReactionMs,
+      reactionKeys,
+      slowKeys: reactionKeys.slice(0, 6),
+      confusions,
+      rhythm: rhythmAnalysis(technique.rhythmIntervals),
+      fingerStats,
+      handStats,
+      weakestFinger
+    };
+  }
+
   function analyzeKeyPerformance(keyHits = {}, keyMisses = {}, keys = "abcdefghijklmnopqrstuvwxyz") {
     const uniqueKeys = [...new Set([...String(keys)].map(baseKey).filter(Boolean))];
     const stats = uniqueKeys.map(key => {
@@ -277,6 +422,7 @@
 
   function coachAnalysis(progress = {}) {
     const keyAnalysis = analyzeKeyPerformance(progress.keyHits, progress.keyMisses);
+    const technique = analyzeTechnique(progress.technique);
     const sessions = Array.isArray(progress.sessions) ? progress.sessions.map(migrateSession) : [];
     const typingSessions = sessions.filter(session => ["lesson", "speed-test", "tutorial"].includes(session.kind) && session.attempts > 0);
     const recent = typingSessions.slice(-3);
@@ -290,7 +436,12 @@
     const previousWpm = previousPace.length ? average(previousPace.map(session => session.wpm)) : recentWpm;
     const mistakeKeys = keyAnalysis.weakKeys.filter(item => item.misses > 0);
     const fallbackKeys = ["a", "s", "d", "f", "j", "k", "l"];
-    const focusKeys = (mistakeKeys.length ? mistakeKeys : keyAnalysis.weakKeys).slice(0, 4).map(item => item.key);
+    const techniqueFocus = [
+      ...technique.confusions.filter(item => item.count >= 2).map(item => item.expected),
+      ...technique.slowKeys.filter(item => item.count >= 3).map(item => item.key)
+    ];
+    const performanceFocus = (mistakeKeys.length ? mistakeKeys : keyAnalysis.weakKeys).map(item => item.key);
+    const focusKeys = [...new Set([...techniqueFocus, ...performanceFocus])].slice(0, 4);
     while (focusKeys.length < 4) {
       const fallback = fallbackKeys.find(key => !focusKeys.includes(key));
       if (!fallback) break;
@@ -340,6 +491,7 @@
       readiness,
       focusKeys,
       weakKeys: keyAnalysis.weakKeys,
+      technique,
       totalAttempts: keyAnalysis.totalAttempts,
       averageMastery: keyAnalysis.averageMastery,
       recentAccuracy,
@@ -391,7 +543,14 @@
     recordActivity,
     streakSummary,
     dayKey,
+    baseKey,
     fingerDirection,
+    fingerForKey,
+    createTechniqueData,
+    migrateTechnique,
+    recordTechniqueEvent,
+    rhythmAnalysis,
+    analyzeTechnique,
     analyzeKeyPerformance,
     coachAnalysis,
     generateAdaptiveDrill

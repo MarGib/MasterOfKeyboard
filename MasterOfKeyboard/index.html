@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20260613-7">
+  <link rel="stylesheet" href="styles.css?v=20260613-8">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -218,6 +218,34 @@
             <button class="ghost-button" id="trainer-start-speed">Sprawdź się w teście szybkości</button>
           </article>
         </div>
+
+        <section class="tech-lab">
+          <div class="tech-lab-heading">
+            <div><span class="eyebrow">Etap 3 · precyzyjna diagnostyka</span><h2>Laboratorium techniki</h2><p>Trener mierzy nie tylko wynik, ale także czas decyzji, regularność ruchów i pracę każdego palca.</p></div>
+            <span class="tech-sample-count" id="lab-sample-count">Czeka na pierwsze pomiary</span>
+          </div>
+          <div class="tech-lab-grid">
+            <article class="tech-lab-card reaction-lab-card">
+              <div class="tech-lab-title"><div><span class="eyebrow">Czas reakcji</span><h3>Gdzie palce się wahają?</h3></div><strong id="lab-reaction-average">—</strong></div>
+              <p id="lab-reaction-copy">Pisz w lekcji, samouczku lub teście, aby rozpocząć pomiar.</p>
+              <div class="lab-slow-keys" id="lab-slow-keys"></div>
+            </article>
+            <article class="tech-lab-card rhythm-lab-card">
+              <div class="tech-lab-title"><div><span class="eyebrow">Rytm pisania</span><h3>Regularność ruchów</h3></div><strong><span id="lab-rhythm-score">—</span><small>/100</small></strong></div>
+              <div class="lab-rhythm-status"><b id="lab-rhythm-status">Brak danych</b><span id="lab-rhythm-copy">Potrzebujemy kilku kolejnych naciśnięć.</span></div>
+              <div class="lab-rhythm-bars" id="lab-rhythm-bars"></div>
+            </article>
+            <article class="tech-lab-card confusion-lab-card">
+              <div class="tech-lab-title"><div><span class="eyebrow">Macierz pomyłek</span><h3>Które klawisze zamieniasz?</h3></div><small>oczekiwany → naciśnięty</small></div>
+              <div class="lab-confusions" id="lab-confusions"></div>
+            </article>
+            <article class="tech-lab-card finger-lab-card">
+              <div class="tech-lab-title"><div><span class="eyebrow">Palce i dłonie</span><h3>Twój techniczny profil</h3></div><small>Najsłabszy palec: <b id="lab-weakest-finger">Jeszcze nie wykryto</b></small></div>
+              <div class="lab-hand-balance" id="lab-hand-balance"></div>
+              <div class="lab-finger-grid" id="lab-finger-grid"></div>
+            </article>
+          </div>
+        </section>
       </section>
 
       <section class="view" id="tutorial-view">
@@ -485,7 +513,7 @@
   </div>
   <div class="toast" id="toast"></div>
 
-  <script src="core.js?v=20260613-7"></script>
-  <script src="app.js?v=20260613-7"></script>
+  <script src="core.js?v=20260613-8"></script>
+  <script src="app.js?v=20260613-8"></script>
 </body>
 </html>

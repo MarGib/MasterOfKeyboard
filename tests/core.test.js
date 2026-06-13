@@ -37,12 +37,13 @@ test("migrates legacy progress without losing lessons or sessions", () => {
     totalChars: 400,
     dailySeconds: 120
   }, new Date(2026, 5, 13, 12));
-  assert.equal(migrated.version, 2);
+  assert.equal(migrated.version, 3);
   assert.deepEqual(migrated.completed, [0, 1]);
   assert.equal(migrated.sessions[0].kind, "game");
   assert.equal(migrated.sessions[0].wpm, null);
   assert.equal(migrated.totalCorrectChars, 400);
   assert.equal(migrated.activityDays["2026-06-13"], 120);
+  assert.deepEqual(migrated.technique.rhythmIntervals, []);
 });
 
 test("calculates current and longest real training streak", () => {
@@ -114,4 +115,48 @@ test("adaptive drill strongly repeats selected focus keys", () => {
   assert.ok(drill.length >= 160);
   assert.ok([...drill].filter(char => char === "z").length >= 8);
   assert.ok([...drill].filter(char => char === "x").length >= 8);
+});
+
+test("records technique reaction, rhythm, confusion and finger performance", () => {
+  const technique = core.createTechniqueData();
+  core.recordTechniqueEvent(technique, { expected: "e", pressed: "r", correct: false, reactionMs: 1200, intervalMs: 680 });
+  core.recordTechniqueEvent(technique, { expected: "e", pressed: "e", correct: true, reactionMs: 600, intervalMs: 420 });
+  assert.equal(technique.reactionByKey.e.count, 2);
+  assert.equal(technique.reactionByKey.e.slowCount, 1);
+  assert.equal(technique.confusions["e>r"], 1);
+  assert.deepEqual(technique.rhythmIntervals, [680, 420]);
+  assert.equal(technique.fingerStats["left-middle"].attempts, 2);
+  assert.equal(technique.fingerStats["left-middle"].correct, 1);
+});
+
+test("caps rhythm history so progress data stays compact", () => {
+  const technique = core.createTechniqueData();
+  for (let index = 0; index < 300; index++) {
+    core.recordTechniqueEvent(technique, { expected: "a", pressed: "a", correct: true, reactionMs: 400, intervalMs: 200 + index });
+  }
+  assert.equal(technique.rhythmIntervals.length, 240);
+  assert.equal(technique.rhythmIntervals[0], 260);
+});
+
+test("analyzes slow keys, repeated confusions, rhythm and weak fingers", () => {
+  const technique = core.createTechniqueData();
+  [
+    { expected: "e", pressed: "r", correct: false, reactionMs: 1300, intervalMs: 180 },
+    { expected: "e", pressed: "r", correct: false, reactionMs: 1100, intervalMs: 900 },
+    { expected: "e", pressed: "e", correct: true, reactionMs: 1000, intervalMs: 210 },
+    { expected: "j", pressed: "j", correct: true, reactionMs: 300, intervalMs: 820 },
+    { expected: "j", pressed: "j", correct: true, reactionMs: 320, intervalMs: 190 }
+  ].forEach(event => core.recordTechniqueEvent(technique, event));
+  const analysis = core.analyzeTechnique(technique);
+  assert.equal(analysis.slowKeys[0].key, "e");
+  assert.deepEqual(analysis.confusions[0], { expected: "e", pressed: "r", count: 2 });
+  assert.equal(analysis.weakestFinger.id, "left-middle");
+  assert.ok(analysis.rhythm.consistency < 70);
+});
+
+test("coach gives technique problems priority in adaptive focus", () => {
+  const progress = core.createDefaultProgress();
+  core.recordTechniqueEvent(progress.technique, { expected: "e", pressed: "r", correct: false, reactionMs: 1400, intervalMs: 500 });
+  core.recordTechniqueEvent(progress.technique, { expected: "e", pressed: "r", correct: false, reactionMs: 1200, intervalMs: 500 });
+  assert.equal(core.coachAnalysis(progress).focusKeys[0], "e");
 });
