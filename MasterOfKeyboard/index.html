@@ -4,11 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111526">
+  <meta name="description" content="Interaktywny trener szybkiego pisania bezwzrokowego z lekcjami, grami i inteligentną analizą techniki.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Master of Keyboard">
   <title>Master of Keyboard</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20260613-8">
+  <link rel="stylesheet" href="styles.css?v=20260613-9">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -33,6 +40,10 @@
         <button class="nav-item" data-view="trainer">
           <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M8 5a3 3 0 0 0-3 3v1a3 3 0 0 0 0 6v1a3 3 0 0 0 5 2.2M16 5a3 3 0 0 1 3 3v1a3 3 0 0 1 0 6v1a3 3 0 0 1-5 2.2M12 4v16M8 9h4M12 15h4"/></svg></span>
           <span>Trener</span>
+        </button>
+        <button class="nav-item" data-view="custom">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v5h5M8 12h8M8 16h6"/></svg></span>
+          <span>Własny tekst</span>
         </button>
         <button class="nav-item" data-view="game">
           <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M8 8h8a5 5 0 0 1 4.7 6.8l-1.2 3.1a2.5 2.5 0 0 1-4.2.7L13.8 17h-3.6l-1.5 1.6a2.5 2.5 0 0 1-4.2-.7l-1.2-3.1A5 5 0 0 1 8 8Z"/><path d="M7 12v3M5.5 13.5h3M16 12.5h.01M18 14.5h.01"/></svg></span>
@@ -101,6 +112,7 @@
           <h1>Dzień dobry, Mistrzu</h1>
         </div>
         <div class="top-actions">
+          <button class="install-app-button" id="install-app" hidden><span>↓</span> Zainstaluj</button>
           <div class="spark-pill" title="Iskry zdobywane za regularny trening"><span class="spark-mark">✦</span><strong id="focus-points">0</strong><span>iskier</span></div>
           <div class="streak-pill"><span class="streak-flame">◆</span><strong id="streak-days">1</strong><span>dzień serii</span></div>
           <div class="profile">MK</div>
@@ -390,6 +402,57 @@
         </div>
       </section>
 
+      <section class="view" id="custom-view">
+        <div class="section-heading custom-heading">
+          <div><span class="eyebrow">Twój materiał · pełna analiza</span><h2>Trening z własnym tekstem</h2><p>Wklej fragment artykułu, notatki albo tekst, którego naprawdę chcesz nauczyć się pisać płynnie.</p></div>
+          <span class="private-badge">Tekst pozostaje na tym urządzeniu</span>
+        </div>
+        <div class="custom-training-layout">
+          <article class="custom-editor-card">
+            <div class="custom-editor-head">
+              <div><span class="eyebrow">Edytor ćwiczenia</span><h3>Wklej lub wpisz tekst</h3></div>
+              <button class="ghost-button" id="clear-custom-text">Wyczyść</button>
+            </div>
+            <textarea id="custom-text-input" maxlength="5000" spellcheck="false" placeholder="Wklej tutaj własny tekst. Akapity zostaną połączone w płynne ćwiczenie pisania..."></textarea>
+            <div class="custom-editor-footer">
+              <div class="custom-text-stats">
+                <span><strong id="custom-char-count">0</strong> znaków</span>
+                <span><strong id="custom-word-count">0</strong> słów</span>
+                <span><strong id="custom-time-estimate">—</strong> szacowanego treningu</span>
+              </div>
+              <button class="primary-button" id="start-custom-training" disabled>Rozpocznij pełny trening</button>
+            </div>
+          </article>
+          <aside class="custom-side">
+            <article class="custom-info-card">
+              <span class="eyebrow">Jak to działa?</span>
+              <h3>Ten sam inteligentny trener</h3>
+              <ul>
+                <li>podświetla właściwy klawisz i palec,</li>
+                <li>mierzy WPM, dokładność, rytm i reakcję,</li>
+                <li>wykrywa zamieniane litery,</li>
+                <li>zapisuje wynik w historii postępów.</li>
+              </ul>
+            </article>
+            <article class="custom-info-card">
+              <span class="eyebrow">Teksty startowe</span>
+              <h3>Wypróbuj przykład</h3>
+              <div class="custom-samples">
+                <button data-custom-sample="work">Praca i e-mail</button>
+                <button data-custom-sample="story">Krótka historia</button>
+                <button data-custom-sample="code">Opis techniczny</button>
+              </div>
+            </article>
+            <article class="custom-info-card pwa-card">
+              <span class="eyebrow">Aplikacja PWA</span>
+              <h3 id="pwa-status-title">Gotowa do działania offline</h3>
+              <p id="pwa-status-copy">Zainstaluj Master of Keyboard jak zwykłą aplikację i trenuj bez otwierania przeglądarki.</p>
+              <button class="ghost-button" id="install-app-secondary">Zainstaluj aplikację</button>
+            </article>
+          </aside>
+        </div>
+      </section>
+
       <section class="view" id="speed-view">
         <div class="section-heading">
           <div><span class="eyebrow">Próba czasowa</span><h2>Test szybkości</h2><p>Pisz naturalnie i dokładnie. Wynik obliczymy po zakończeniu czasu.</p></div>
@@ -433,7 +496,7 @@
           <div class="best-result"><span>Najlepsze tempo</span><strong><span id="best-wpm">0</span> WPM</strong><small>Twój kwalifikowany rekord</small></div>
         </div>
         <article class="profile-settings-card">
-          <div class="card-title"><div><span class="eyebrow">Profil treningowy</span><h3>Ćwicz na swojej klawiaturze i według własnego celu</h3></div><span class="data-version">DANE V2</span></div>
+          <div class="card-title"><div><span class="eyebrow">Profil treningowy</span><h3>Ćwicz na swojej klawiaturze i według własnego celu</h3></div><span class="data-version">DANE V3</span></div>
           <div class="profile-settings-grid">
             <label>System i klawiatura<select id="profile-platform"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select></label>
             <label>Główny cel<select id="profile-goal"><option value="start">Nauka od podstaw</option><option value="accuracy">Większa dokładność</option><option value="speed">Większa szybkość</option><option value="work">Sprawniejsze pisanie w pracy</option><option value="programming">Pisanie kodu</option></select></label>
@@ -491,9 +554,9 @@
   <div class="modal-backdrop" id="result-modal" aria-hidden="true">
     <div class="result-modal">
       <button class="modal-close" aria-label="Zamknij">×</button>
-      <span class="result-badge">LEKCJA UKOŃCZONA</span>
-      <h2>Świetna robota!</h2>
-      <p>Twoje palce właśnie zrobiły kolejny krok do pełnej swobody.</p>
+      <span class="result-badge" id="result-badge">LEKCJA UKOŃCZONA</span>
+      <h2 id="result-title">Świetna robota!</h2>
+      <p id="result-copy">Twoje palce właśnie zrobiły kolejny krok do pełnej swobody.</p>
       <div class="result-grid"><div><span class="result-label">Tempo</span><strong><span id="result-wpm">0</span> <small>WPM</small></strong></div><div><span class="result-label">Dokładność</span><strong><span id="result-accuracy">0</span><small>%</small></strong></div><div><span class="result-label">Najlepsza seria</span><strong id="result-streak">0</strong></div></div>
       <button class="primary-button" id="next-lesson">Następna lekcja</button>
     </div>
@@ -513,7 +576,7 @@
   </div>
   <div class="toast" id="toast"></div>
 
-  <script src="core.js?v=20260613-8"></script>
-  <script src="app.js?v=20260613-8"></script>
+  <script src="core.js?v=20260613-9"></script>
+  <script src="app.js?v=20260613-9"></script>
 </body>
 </html>

@@ -37,6 +37,14 @@
     return String(char).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace("ł", "l");
   }
 
+  function normalizeTrainingText(value = "", maxLength = 5000) {
+    return String(value)
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, Math.max(1, number(maxLength, 5000)));
+  }
+
   function fingerDirection(char = "") {
     const key = baseKey(char);
     if ("`1234567890-=qwertyuiop[]\\".includes(key)) return "up";
@@ -544,6 +552,7 @@
     streakSummary,
     dayKey,
     baseKey,
+    normalizeTrainingText,
     fingerDirection,
     fingerForKey,
     createTechniqueData,

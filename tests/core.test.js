@@ -30,6 +30,11 @@ test("does not show misleading WPM from the first few keystrokes", () => {
   assert.equal(metrics.accuracy, 100);
 });
 
+test("normalizes pasted training text into a keyboard-friendly exercise", () => {
+  assert.equal(core.normalizeTrainingText("  Ala\n\nma\tkota.  "), "Ala ma kota.");
+  assert.equal(core.normalizeTrainingText("abcdef", 4), "abcd");
+});
+
 test("migrates legacy progress without losing lessons or sessions", () => {
   const migrated = core.migrateProgress({
     completed: [0, 1],

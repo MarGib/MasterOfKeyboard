@@ -68,12 +68,13 @@ const lessonTheory = [
 ];
 
 const interfaceTourSteps = [
-  { view: "practice", selector: ".main-nav", kicker: "NAWIGACJA", title: "Twoja mapa treningu", copy: "Z tego menu przejdziesz do samouczka, lekcji, gier, testu szybkości i raportu postępów." },
+  { view: "practice", selector: ".main-nav", kicker: "NAWIGACJA", title: "Twoja mapa treningu", copy: "Z tego menu przejdziesz do samouczka, lekcji, własnego tekstu, gier, testu szybkości i raportu postępów." },
   { view: "practice", selector: "#practice-view .lesson-track", kicker: "LEKCJE", title: "Uczysz się krok po kroku", copy: "Każdy etap dodaje nowe klawisze. Możesz wrócić do wcześniejszej lekcji i poprawić dokładność." },
   { view: "practice", selector: "#practice-view .typing-card", kicker: "ĆWICZENIE", title: "Patrz na tekst, nie na dłonie", copy: "Aktualny znak jest wyraźnie zaznaczony. Pisz spokojnie, a aplikacja policzy tempo, dokładność i serię." },
   { view: "practice", selector: "#practice-view .coach-grid", kicker: "PODPOWIEDŹ DŁONI", title: "Wiesz, którego palca użyć", copy: "Podświetlona dłoń i palec pokazują właściwy ruch dla następnego znaku." },
   { view: "practice", selector: "#practice-view .keyboard-wrap", kicker: "KLAWIATURA EKRANOWA", title: "Klawisz prowadzi Cię kolorem", copy: "Następny klawisz pulsuje, a każdy kolor odpowiada innemu palcowi. Z czasem przestaniesz potrzebować tej podpowiedzi." },
   { view: "trainer", selector: "#trainer-view .trainer-hero", kicker: "INTELIGENTNY TRENER", title: "Każdy trening zmienia następny plan", copy: "Trener analizuje pomyłki, dokładność i tempo, wskazuje priorytetowe klawisze oraz generuje dopasowane ćwiczenie." },
+  { view: "custom", selector: "#custom-view .custom-editor-card", kicker: "WŁASNY TEKST", title: "Ćwicz na materiale, który naprawdę piszesz", copy: "Wklej dowolny tekst, a aplikacja zamieni go w pełny trening z podświetlaniem, statystykami i analizą techniki." },
   { view: "tutorial", selector: "#tutorial-view .tutorial-guide", kicker: "SAMOUCZEK", title: "Najpierw zbuduj dobrą technikę", copy: "Samouczek prowadzi od ułożenia dłoni przez pojedyncze palce aż do pełnych zdań." },
   { view: "game", selector: "#game-view .game-library", kicker: "SALON GIER", title: "Refleks też może uczyć", copy: "Gry utrwalają położenie klawiszy, rytm, polskie znaki i pamięć palców bez monotonii." },
   { view: "speed", selector: "#speed-view .speed-layout", kicker: "TEST SZYBKOŚCI", title: "Sprawdzaj postęp, nie ścigaj się", copy: "Test mierzy WPM, liczbę znaków i dokładność. Najpierw celuj w jakość, potem w tempo." },
@@ -134,12 +135,26 @@ const platformDetails = {
   macos: "macOS: polskie znaki wpisuj klawiszem Option wraz z odpowiednim skrótem.",
   linux: "Linux: polskie znaki najczęściej wpisuj prawym Alt (AltGr) wraz z literą."
 };
+const customTextSamples = {
+  work: "Dzień dobry, przesyłam krótkie podsumowanie dzisiejszego spotkania. Ustaliliśmy priorytety, podzieliliśmy zadania i potwierdziliśmy termin kolejnego etapu projektu.",
+  story: "Wieczorem miasto zwolniło, a światła odbijały się w mokrym chodniku. Zamiast się spieszyć, Lena szła spokojnie i słuchała równomiernego rytmu własnych kroków.",
+  code: "Dobrze zaprojektowana aplikacja rozdziela dane, logikę oraz interfejs. Krótkie funkcje, czytelne nazwy i automatyczne testy pomagają bezpiecznie rozwijać projekt."
+};
+const customTrainingTheory = {
+  title: "Własny tekst jest testem realnej płynności",
+  principle: "Najpierw przeczytaj kilka słów do przodu, a następnie pisz je równym rytmem bez patrzenia na klawiaturę.",
+  why: "Znany lub praktyczny tekst ujawnia rzeczywiste nawyki, trudne połączenia liter i momenty zawahania.",
+  check: ["Patrz na tekst i bieżący znak.", "Nie przyspieszaj na łatwych słowach.", "Po błędzie spokojnie odzyskaj pozycję bazową."],
+  avoid: "Nie wklejaj bardzo długiego tekstu na jedną sesję. Krótszy, ukończony trening daje lepszą informację zwrotną."
+};
 
 let progress = loadProgress();
 let activeView = "practice";
 let currentLesson = Math.min(progress.completed.length, lessons.length - 1);
 let practice = freshSession(lessons[currentLesson].text);
 let adaptivePractice = false;
+let customPractice = false;
+let customPracticeText = "";
 let adaptiveFocusKeys = [];
 let tutorialIndex = Math.min(progress.tutorialCompleted.length, tutorialStages.length - 1);
 let tutorial = freshTutorialSession(tutorialStages[tutorialIndex].text);
@@ -156,6 +171,7 @@ let interfaceTourOpen = false;
 let interfaceTourReturnView = "practice";
 let techniqueSlideIndex = 0;
 let techniqueShowOpen = false;
+let deferredInstallPrompt = null;
 const visitorCounterBaseUrl = "https://api.counterapi.dev/v1/master-of-keyboard/unique-users";
 const visitorCountedKey = "mok-public-visitor-counted";
 const interfaceTourSeenKey = "mok-interface-tour-seen";
@@ -202,9 +218,13 @@ function init() {
   updateDaily();
   updateRewards();
   renderProfile();
+  renderCustomText(localStorage.getItem("mok-custom-text") || "");
+  initPwa();
   loadVisitorCount();
   syncActiveGuidance();
-  document.getElementById("practice-text").focus();
+  const requestedView = new URLSearchParams(location.search).get("view");
+  if (["practice", "trainer", "custom", "game", "speed", "progress", "tutorial"].includes(requestedView)) switchView(requestedView);
+  else document.getElementById("practice-text").focus();
   if (!progress.profile.configured) {
     setTimeout(openProfileModal, 350);
   } else if (localStorage.getItem(interfaceTourSeenKey) !== "yes" || new URLSearchParams(location.search).has("intro")) {
@@ -263,6 +283,11 @@ function theoryMarkup(theory, extra = "") {
 }
 
 function renderLessonTheory() {
+  if (customPractice) {
+    setText("lesson-theory-title", customTrainingTheory.title);
+    document.getElementById("lesson-theory-content").innerHTML = theoryMarkup(customTrainingTheory);
+    return;
+  }
   const theory = lessonTheory[currentLesson];
   setText("lesson-theory-title", theory.title);
   const extra = currentLesson === 6 ? platformDetails[progress.profile.platform] || "" : "";
@@ -411,6 +436,7 @@ function renderTechniqueLab(technique) {
 function startAdaptiveTraining() {
   const analysis = Core.coachAnalysis(progress);
   adaptivePractice = true;
+  customPractice = false;
   adaptiveFocusKeys = analysis.focusKeys;
   currentLesson = lessonForFocus(adaptiveFocusKeys);
   practice = freshSession(Core.generateAdaptiveDrill(adaptiveFocusKeys));
@@ -421,9 +447,12 @@ function startAdaptiveTraining() {
 }
 
 function renderPractice() {
-  const lesson = adaptivePractice
+  const lesson = customPractice
+    ? { title: "Własny tekst", subtitle: "Pełny trening na Twoim materiale z analizą rytmu, reakcji, błędów i pracy palców." }
+    : adaptivePractice
     ? { title: "Trening adaptacyjny", subtitle: `Inteligentny trener zwiększył częstotliwość klawiszy: ${adaptiveFocusKeys.map(key => key.toUpperCase()).join(" · ")}.` }
     : lessons[currentLesson];
+  document.getElementById("practice-view").classList.toggle("custom-mode", customPractice);
   document.getElementById("lesson-title").textContent = lesson.title;
   document.getElementById("lesson-subtitle").textContent = lesson.subtitle;
   document.getElementById("practice-text").innerHTML = textMarkup(practice);
@@ -632,10 +661,10 @@ function finishPractice() {
   practice.ended = true;
   const metrics = sessionMetrics(practice);
   const seconds = Math.max(1, Math.round((Date.now() - practice.started) / 1000));
-  if (!adaptivePractice && !progress.completed.includes(currentLesson)) progress.completed.push(currentLesson);
+  if (!adaptivePractice && !customPractice && !progress.completed.includes(currentLesson)) progress.completed.push(currentLesson);
   recordSession(Core.makeSessionRecord({
     kind: "lesson",
-    label: adaptivePractice ? `Trener: ${adaptiveFocusKeys.map(key => key.toUpperCase()).join(" · ")}` : `Lekcja: ${lessons[currentLesson].title}`,
+    label: customPractice ? "Własny tekst" : adaptivePractice ? `Trener: ${adaptiveFocusKeys.map(key => key.toUpperCase()).join(" · ")}` : `Lekcja: ${lessons[currentLesson].title}`,
     startedAt: new Date(practice.started).toISOString(),
     durationSeconds: seconds,
     typedChars: practice.attempts,
@@ -651,7 +680,10 @@ function finishPractice() {
   setText("result-wpm", metrics.wpm);
   setText("result-accuracy", metrics.accuracy);
   setText("result-streak", practice.bestStreak);
-  document.getElementById("next-lesson").textContent = adaptivePractice ? "Zobacz nową diagnozę" : "Następna lekcja";
+  setText("result-badge", customPractice ? "WŁASNY TEKST UKOŃCZONY" : adaptivePractice ? "TRENING UKOŃCZONY" : "LEKCJA UKOŃCZONA");
+  setText("result-title", customPractice ? "Tekst opanowany!" : "Świetna robota!");
+  setText("result-copy", customPractice ? "Wynik i pełna analiza techniki zostały zapisane. Możesz poprawić ten tekst albo wkleić kolejny." : "Twoje palce właśnie zrobiły kolejny krok do pełnej swobody.");
+  document.getElementById("next-lesson").textContent = customPractice ? "Wklej kolejny tekst" : adaptivePractice ? "Zobacz nową diagnozę" : "Następna lekcja";
   document.getElementById("result-modal").classList.add("open");
   document.getElementById("result-modal").setAttribute("aria-hidden", "false");
   buildLessonTrack();
@@ -661,12 +693,52 @@ function finishPractice() {
 
 function selectLesson(index) {
   adaptivePractice = false;
+  customPractice = false;
   adaptiveFocusKeys = [];
   currentLesson = index;
   practice = freshSession(lessons[index].text);
   buildLessonTrack();
   renderPractice();
   document.getElementById("practice-text").focus();
+}
+
+function renderCustomText(value = document.getElementById("custom-text-input")?.value || "") {
+  const input = document.getElementById("custom-text-input");
+  if (!input) return;
+  if (value !== input.value) input.value = value;
+  const normalized = Core.normalizeTrainingText(input.value);
+  const words = normalized ? normalized.split(" ").length : 0;
+  const seconds = normalized.length ? Math.max(10, Math.round(normalized.length / 150 * 60)) : 0;
+  setText("custom-char-count", normalized.length.toLocaleString("pl-PL"));
+  setText("custom-word-count", words.toLocaleString("pl-PL"));
+  setText("custom-time-estimate", seconds ? formatDuration(seconds) : "—");
+  document.getElementById("start-custom-training").disabled = normalized.length < 20;
+}
+
+function startCustomTraining() {
+  const normalized = Core.normalizeTrainingText(document.getElementById("custom-text-input").value);
+  if (normalized.length < 20) {
+    showToast("Wklej co najmniej 20 znaków, aby rozpocząć trening.");
+    return;
+  }
+  localStorage.setItem("mok-custom-text", normalized);
+  customPracticeText = normalized;
+  customPractice = true;
+  adaptivePractice = false;
+  adaptiveFocusKeys = [];
+  practice = freshSession(normalized);
+  switchView("practice");
+  renderPractice();
+  showToast("Własny tekst jest gotowy. Zacznij pisać.");
+}
+
+function restartCurrentPractice() {
+  if (customPractice) {
+    practice = freshSession(customPracticeText);
+    renderPractice();
+    document.getElementById("practice-text").focus();
+  } else if (adaptivePractice) startAdaptiveTraining();
+  else selectLesson(currentLesson);
 }
 
 function resetSpeed() {
@@ -1532,9 +1604,66 @@ function switchView(name) {
     document.getElementById("tutorial-sequence").focus();
   }
   if (name === "speed") document.getElementById("speed-text").focus();
+  if (name === "custom") document.getElementById("custom-text-input").focus();
   if (name === "trainer") renderTrainer();
   if (name === "progress") renderProgress();
   syncActiveGuidance();
+}
+
+function isStandalonePwa() {
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+function updatePwaStatus() {
+  const supported = "serviceWorker" in navigator && window.isSecureContext;
+  const installed = isStandalonePwa();
+  const offline = !navigator.onLine;
+  const primary = document.getElementById("install-app");
+  const secondary = document.getElementById("install-app-secondary");
+  primary.hidden = installed || !deferredInstallPrompt || !supported;
+  secondary.textContent = installed ? "Aplikacja zainstalowana" : !supported ? "Otwórz wersję HTTPS" : deferredInstallPrompt ? "Zainstaluj aplikację" : "Jak zainstalować?";
+  secondary.disabled = installed;
+  setText("pwa-status-title", installed ? "Aplikacja jest zainstalowana" : !supported ? "Instalacja przez bezpieczne HTTPS" : offline ? "Działasz teraz offline" : "Gotowa do działania offline");
+  setText("pwa-status-copy", !supported
+    ? "Na lokalnym adresie HTTP otwórz publiczną wersję HTTPS, aby zainstalować aplikację i korzystać z niej offline."
+    : installed
+    ? "Master of Keyboard uruchamia się jak samodzielna aplikacja i zachowuje Twoje postępy na tym urządzeniu."
+    : offline
+      ? "Lekcje, własne teksty i zapisane postępy pozostają dostępne bez połączenia z internetem."
+      : "Zainstaluj Master of Keyboard jak zwykłą aplikację i trenuj także bez połączenia z internetem.");
+}
+
+async function installPwa() {
+  if (isStandalonePwa()) return;
+  if (!window.isSecureContext) {
+    location.href = "https://margib.github.io/MasterOfKeyboard/?view=custom";
+    return;
+  }
+  if (!deferredInstallPrompt) {
+    showToast("Użyj opcji „Dodaj do ekranu głównego” lub „Zainstaluj aplikację” w menu przeglądarki.");
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  updatePwaStatus();
+}
+
+function initPwa() {
+  if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    updatePwaStatus();
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    updatePwaStatus();
+    showToast("Master of Keyboard został zainstalowany.");
+  });
+  window.addEventListener("online", updatePwaStatus);
+  window.addEventListener("offline", updatePwaStatus);
+  updatePwaStatus();
 }
 
 function bindEvents() {
@@ -1583,7 +1712,20 @@ function bindEvents() {
     const node = e.target.closest("[data-lesson]");
     if (node) selectLesson(Number(node.dataset.lesson));
   });
-  document.getElementById("restart-lesson").addEventListener("click", () => adaptivePractice ? startAdaptiveTraining() : selectLesson(currentLesson));
+  document.getElementById("restart-lesson").addEventListener("click", restartCurrentPractice);
+  document.getElementById("custom-text-input").addEventListener("input", event => renderCustomText(event.currentTarget.value));
+  document.getElementById("start-custom-training").addEventListener("click", startCustomTraining);
+  document.getElementById("clear-custom-text").addEventListener("click", () => {
+    localStorage.removeItem("mok-custom-text");
+    renderCustomText("");
+    document.getElementById("custom-text-input").focus();
+  });
+  document.querySelectorAll("[data-custom-sample]").forEach(button => button.addEventListener("click", () => {
+    renderCustomText(customTextSamples[button.dataset.customSample] || "");
+    document.getElementById("custom-text-input").focus();
+  }));
+  document.getElementById("install-app").addEventListener("click", installPwa);
+  document.getElementById("install-app-secondary").addEventListener("click", installPwa);
   document.getElementById("restart-tutorial").addEventListener("click", () => selectTutorialStage(tutorialIndex));
   document.getElementById("skip-tutorial-stage").addEventListener("click", () => {
     const next = tutorialIndex === tutorialStages.length - 1 ? 0 : tutorialIndex + 1;
@@ -1663,7 +1805,10 @@ function bindEvents() {
   document.querySelector(".modal-close").addEventListener("click", closeModal);
   document.getElementById("next-lesson").addEventListener("click", () => {
     closeModal();
-    if (adaptivePractice) {
+    if (customPractice) {
+      customPractice = false;
+      switchView("custom");
+    } else if (adaptivePractice) {
       selectLesson(lessonForFocus(Core.coachAnalysis(progress).focusKeys));
       switchView("trainer");
     } else selectLesson((currentLesson + 1) % lessons.length);
