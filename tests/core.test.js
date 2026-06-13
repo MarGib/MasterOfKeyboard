@@ -86,3 +86,32 @@ test("detects the finger movement direction for keyboard rows", () => {
   assert.equal(core.fingerDirection("Ł"), "");
   assert.equal(core.fingerDirection(" "), "");
 });
+
+test("finds weak keys using accuracy and practice confidence", () => {
+  const analysis = core.analyzeKeyPerformance({ a: 20, z: 2 }, { a: 0, z: 4 }, "az");
+  assert.equal(analysis.weakKeys[0].key, "z");
+  assert.equal(analysis.weakKeys[0].accuracy, 33);
+  assert.equal(analysis.stats.find(item => item.key === "a").status, "stable");
+});
+
+test("coach prioritizes precision when recent accuracy is low", () => {
+  const progress = core.createDefaultProgress();
+  progress.keyHits = { a: 35, s: 20 };
+  progress.keyMisses = { a: 10, s: 5 };
+  progress.sessions = [
+    core.makeSessionRecord({ kind: "lesson", label: "1", attempts: 20, correctChars: 16, accuracy: 80, wpm: 18 }),
+    core.makeSessionRecord({ kind: "lesson", label: "2", attempts: 20, correctChars: 15, accuracy: 75, wpm: 17 }),
+    core.makeSessionRecord({ kind: "lesson", label: "3", attempts: 20, correctChars: 16, accuracy: 80, wpm: 18 })
+  ];
+  const analysis = core.coachAnalysis(progress);
+  assert.equal(analysis.stage, "precision");
+  assert.equal(analysis.targetAccuracy, 92);
+  assert.ok(analysis.focusKeys.includes("a"));
+});
+
+test("adaptive drill strongly repeats selected focus keys", () => {
+  const drill = core.generateAdaptiveDrill(["z", "x"], 160);
+  assert.ok(drill.length >= 160);
+  assert.ok([...drill].filter(char => char === "z").length >= 8);
+  assert.ok([...drill].filter(char => char === "x").length >= 8);
+});

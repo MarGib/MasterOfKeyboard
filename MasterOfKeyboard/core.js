@@ -247,6 +247,137 @@
     return { current, longest, todaySeconds: number(activityDays[today], 0), activeDays: active.size };
   }
 
+  function average(values = []) {
+    return values.length ? Math.round(values.reduce((sum, value) => sum + number(value, 0), 0) / values.length) : 0;
+  }
+
+  function analyzeKeyPerformance(keyHits = {}, keyMisses = {}, keys = "abcdefghijklmnopqrstuvwxyz") {
+    const uniqueKeys = [...new Set([...String(keys)].map(baseKey).filter(Boolean))];
+    const stats = uniqueKeys.map(key => {
+      const hits = Math.max(0, number(keyHits[key], 0));
+      const misses = Math.max(0, number(keyMisses[key], 0));
+      const attempts = hits + misses;
+      const accuracy = attempts ? Math.round(hits / attempts * 100) : null;
+      const confidence = Math.round(Math.min(100, attempts / 20 * 100));
+      const mastery = attempts ? Math.round(accuracy * (.35 + .65 * confidence / 100)) : 0;
+      const need = 100 - mastery;
+      const status = !attempts ? "untrained" : accuracy < 80 && attempts >= 3 ? "critical" : mastery < 70 ? "learning" : "stable";
+      return { key, hits, misses, attempts, accuracy, confidence, mastery, need, status };
+    });
+    const attempted = stats.filter(item => item.attempts).sort((a, b) => b.need - a.need || b.misses - a.misses || a.key.localeCompare(b.key));
+    return {
+      stats,
+      attempted,
+      weakKeys: attempted.slice(0, 6),
+      untrainedKeys: stats.filter(item => !item.attempts),
+      totalAttempts: stats.reduce((sum, item) => sum + item.attempts, 0),
+      averageMastery: attempted.length ? average(attempted.map(item => item.mastery)) : 0
+    };
+  }
+
+  function coachAnalysis(progress = {}) {
+    const keyAnalysis = analyzeKeyPerformance(progress.keyHits, progress.keyMisses);
+    const sessions = Array.isArray(progress.sessions) ? progress.sessions.map(migrateSession) : [];
+    const typingSessions = sessions.filter(session => ["lesson", "speed-test", "tutorial"].includes(session.kind) && session.attempts > 0);
+    const recent = typingSessions.slice(-3);
+    const previous = typingSessions.slice(-6, -3);
+    const recentAccuracy = recent.length ? average(recent.map(session => session.accuracy)) : keyAnalysis.totalAttempts ? average(keyAnalysis.attempted.map(item => item.accuracy)) : 0;
+    const previousAccuracy = previous.length ? average(previous.map(session => session.accuracy)) : recentAccuracy;
+    const paceSessions = sessions.filter(isQualifiedWpmSession);
+    const recentPace = paceSessions.slice(-3);
+    const previousPace = paceSessions.slice(-6, -3);
+    const recentWpm = average(recentPace.map(session => session.wpm));
+    const previousWpm = previousPace.length ? average(previousPace.map(session => session.wpm)) : recentWpm;
+    const mistakeKeys = keyAnalysis.weakKeys.filter(item => item.misses > 0);
+    const fallbackKeys = ["a", "s", "d", "f", "j", "k", "l"];
+    const focusKeys = (mistakeKeys.length ? mistakeKeys : keyAnalysis.weakKeys).slice(0, 4).map(item => item.key);
+    while (focusKeys.length < 4) {
+      const fallback = fallbackKeys.find(key => !focusKeys.includes(key));
+      if (!fallback) break;
+      focusKeys.push(fallback);
+    }
+
+    let stage = "foundation";
+    let title = "Budujemy mapę klawiatury";
+    let message = "Największy zwrot da teraz spokojne utrwalanie pozycji bazowej i ruchów właściwych palców.";
+    let recommendedPace = "Bardzo spokojnie";
+    let targetAccuracy = 90;
+    if (keyAnalysis.totalAttempts >= 40 && recentAccuracy && recentAccuracy < 86) {
+      stage = "precision";
+      title = "Najpierw odzyskaj dokładność";
+      message = "Tempo jest teraz mniej ważne niż czyste, powtarzalne ruchy. Zwolnij do chwili, gdy błędy wyraźnie znikną.";
+      recommendedPace = "Około 70% zwykłego tempa";
+      targetAccuracy = 92;
+    } else if (mistakeKeys.some(item => item.misses >= 3 && item.accuracy < 92)) {
+      stage = "repair";
+      title = `Naprawiamy klawisze ${focusKeys.map(key => key.toUpperCase()).join(" · ")}`;
+      message = "Trener wykrył powtarzające się pomyłki. Krótki trening skupiony na tych klawiszach da więcej niż kolejna przypadkowa lekcja.";
+      recommendedPace = "Spokojnie i równo";
+      targetAccuracy = 94;
+    } else if (keyAnalysis.totalAttempts >= 80 && recentWpm < 25) {
+      stage = "rhythm";
+      title = "Budujemy płynny rytm";
+      message = "Dokładność pozwala już łączyć ruchy. Pisz równomiernie, bez gwałtownych przyspieszeń między łatwymi słowami.";
+      recommendedPace = "Równo, bez zrywów";
+      targetAccuracy = 94;
+    } else if (keyAnalysis.totalAttempts >= 80) {
+      stage = "pace";
+      title = "Czas na kontrolowane przyspieszenie";
+      message = "Technika jest stabilna. Zwiększaj tempo małymi krokami, utrzymując dokładność powyżej celu.";
+      recommendedPace = "Odrobinę szybciej niż zwykle";
+      targetAccuracy = 95;
+    }
+
+    const accuracyScore = recentAccuracy || Math.min(75, 35 + keyAnalysis.totalAttempts / 4);
+    const masteryScore = keyAnalysis.averageMastery || Math.min(65, keyAnalysis.totalAttempts / 2);
+    const readiness = clamp(Math.round(accuracyScore * .65 + masteryScore * .35), 0, 100);
+    return {
+      stage,
+      title,
+      message,
+      recommendedPace,
+      targetAccuracy,
+      readiness,
+      focusKeys,
+      weakKeys: keyAnalysis.weakKeys,
+      totalAttempts: keyAnalysis.totalAttempts,
+      averageMastery: keyAnalysis.averageMastery,
+      recentAccuracy,
+      accuracyDelta: recentAccuracy - previousAccuracy,
+      recentWpm,
+      wpmDelta: recentWpm - previousWpm,
+      sessionCount: typingSessions.length
+    };
+  }
+
+  function generateAdaptiveDrill(focusKeys = [], targetLength = 190) {
+    const focus = [...new Set(focusKeys.map(baseKey).filter(key => /^[a-z]$/.test(key)))].slice(0, 5);
+    const keys = focus.length ? focus : ["a", "s", "d", "f"];
+    const vowels = ["a", "e", "i", "o", "u"];
+    const anchors = ["f", "j", "d", "k", "s", "l"];
+    const wordBank = "ala las sad data tata klasa fala jak dom kod rytm rower projekt palce klawiatura ekran ruch lekki spokojny trening tempo slowo zdanie praca nauka poprawa pewnosc dokladnosc szybko".split(" ");
+    const words = wordBank
+      .map(word => ({ word, score: keys.reduce((score, key) => score + [...word].filter(char => char === key).length, 0) }))
+      .filter(item => item.score)
+      .sort((a, b) => b.score - a.score || a.word.length - b.word.length)
+      .map(item => item.word);
+    const tokens = [];
+    keys.forEach((key, index) => {
+      const vowel = vowels[index % vowels.length];
+      const anchor = anchors[index % anchors.length];
+      tokens.push(key, `${key}${vowel}`, `${vowel}${key}`, `${key}${anchor}${key}`);
+      if (words[index]) tokens.push(words[index]);
+    });
+    words.slice(keys.length, keys.length + 8).forEach(word => tokens.push(word));
+    let drill = "";
+    let index = 0;
+    while (drill.trim().length < Math.max(80, number(targetLength, 190))) {
+      drill += `${tokens[index % tokens.length]} `;
+      index++;
+    }
+    return drill.trim();
+  }
+
   return {
     DATA_VERSION,
     DEFAULT_PROFILE,
@@ -260,6 +391,9 @@
     recordActivity,
     streakSummary,
     dayKey,
-    fingerDirection
+    fingerDirection,
+    analyzeKeyPerformance,
+    coachAnalysis,
+    generateAdaptiveDrill
   };
 });
