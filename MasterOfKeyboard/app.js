@@ -357,6 +357,7 @@ let interfaceTourReturnView = "practice";
 let techniqueSlideIndex = 0;
 let techniqueShowOpen = false;
 let deferredInstallPrompt = null;
+let currentRewardShare = null;
 const visitorCounterBaseUrl = "https://api.counterapi.dev/v1/master-of-keyboard/unique-users";
 const visitorCountedKey = "mok-public-visitor-counted";
 const interfaceTourSeenKey = "mok-interface-tour-seen";
@@ -2039,12 +2040,14 @@ function bindEvents() {
     const button = event.target.closest("[data-claim-reward]");
     if (!button) return;
     const reward = Number(button.dataset.reward) || 0;
+    const summary = Core.challengeSummary(progress, { tutorialGoal: tutorialStages.length });
+    const item = [...summary.daily, ...summary.weekly, ...summary.badges].find(entry => entry.claimId === button.dataset.claimReward);
     if (!Core.claimReward(progress, button.dataset.claimReward, reward)) return;
     saveProgress();
     renderChallenges();
     renderMotivation("streak");
     feedbackSound("correct");
-    showToast(`Nagroda odebrana: +${reward} iskier`);
+    showRewardShare(item || { id: "reward", title: "Nowa nagroda", copy: "Kolejny krok na drodze do szybkiego pisania." }, reward);
   });
   document.querySelector(".mobile-menu").addEventListener("click", () => document.querySelector(".sidebar").classList.toggle("open"));
   document.getElementById("profile-shortcut").addEventListener("click", openProfileModal);
@@ -2184,6 +2187,13 @@ function bindEvents() {
     if (localStorage.getItem(interfaceTourSeenKey) !== "yes") setTimeout(startInterfaceTour, 450);
   });
   document.querySelector(".modal-close").addEventListener("click", closeModal);
+  document.getElementById("reward-share-close").addEventListener("click", closeRewardShare);
+  document.getElementById("share-reward").addEventListener("click", shareReward);
+  document.getElementById("download-reward").addEventListener("click", downloadRewardImage);
+  document.querySelector(".reward-socials").addEventListener("click", event => {
+    const social = event.target.closest("[data-reward-social]")?.dataset.rewardSocial;
+    if (social) shareRewardToSocial(social);
+  });
   document.getElementById("next-lesson").addEventListener("click", () => {
     closeModal();
     if (customPractice) {
@@ -2210,7 +2220,12 @@ function bindEvents() {
       closeTechniqueShow();
       return;
     }
+    if (event.key === "Escape" && document.getElementById("reward-share-modal").classList.contains("open")) {
+      closeRewardShare();
+      return;
+    }
     if (interfaceTourOpen || techniqueShowOpen || document.getElementById("profile-modal").classList.contains("open")) return;
+    if (document.getElementById("reward-share-modal").classList.contains("open")) return;
     if (document.getElementById("result-modal").classList.contains("open")) return;
     if (activeView === "practice") handleTyping(event, practice, "practice");
     else if (activeView === "tutorial") handleTutorial(event);
@@ -2317,6 +2332,229 @@ function renderChallenges() {
   document.getElementById("daily-challenges").innerHTML = summary.daily.map(challengeRowMarkup).join("");
   document.getElementById("weekly-challenges").innerHTML = summary.weekly.map(challengeRowMarkup).join("");
   document.getElementById("challenge-badges").innerHTML = summary.badges.map(badgeMarkup).join("");
+}
+
+function rewardIcon(item) {
+  const icons = {
+    "first-session": "◒", "home-row": "FJ", "precision-95": "◎", "five-games": "◆",
+    "speed-30": "30", "thousand-chars": "1K", "streak-3": "3", tutorial: "✓",
+    minutes: "10", precision: "◎", game: "◆", "active-days": "3", sessions: "5", characters: "500"
+  };
+  return icons[item?.id] || "✦";
+}
+
+function showRewardShare(item, reward) {
+  const sparks = calculateSparks();
+  currentRewardShare = {
+    ...item,
+    reward,
+    icon: rewardIcon(item),
+    sparks,
+    level: Math.floor(sparks / 300) + 1
+  };
+  setText("reward-share-title", item.title);
+  setText("reward-share-description", item.copy);
+  setText("reward-share-sparks", `+${reward} ✦`);
+  setText("reward-share-level", currentRewardShare.level);
+  drawRewardShareCard(currentRewardShare);
+  const modal = document.getElementById("reward-share-modal");
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("reward-share-open");
+  setTimeout(() => document.getElementById("share-reward").focus(), 220);
+  tone(660, .09);
+  setTimeout(() => tone(880, .13), 100);
+}
+
+function closeRewardShare() {
+  const modal = document.getElementById("reward-share-modal");
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("reward-share-open");
+}
+
+function canvasRoundRect(context, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + width, y, x + width, y + height, r);
+  context.arcTo(x + width, y + height, x, y + height, r);
+  context.arcTo(x, y + height, x, y, r);
+  context.arcTo(x, y, x + width, y, r);
+  context.closePath();
+}
+
+function canvasWrapText(context, text, x, y, maxWidth, lineHeight, maxLines = 3) {
+  const words = String(text || "").split(/\s+/);
+  const lines = [];
+  let line = "";
+  words.forEach(word => {
+    const candidate = line ? `${line} ${word}` : word;
+    if (context.measureText(candidate).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else line = candidate;
+  });
+  if (line) lines.push(line);
+  lines.slice(0, maxLines).forEach((value, index) => {
+    const finalLine = index === maxLines - 1 && lines.length > maxLines ? `${value.replace(/[.,;:]?$/, "")}…` : value;
+    context.fillText(finalLine, x, y + index * lineHeight);
+  });
+}
+
+function drawRewardShareCard(item) {
+  const canvas = document.getElementById("reward-share-canvas");
+  const context = canvas.getContext("2d");
+  const title = I18n.t(item.title);
+  const copy = I18n.t(item.copy);
+  context.clearRect(0, 0, canvas.width, canvas.height);
+
+  const background = context.createLinearGradient(0, 0, 1080, 1080);
+  background.addColorStop(0, "#090d1b");
+  background.addColorStop(.52, "#17152c");
+  background.addColorStop(1, "#251331");
+  context.fillStyle = background;
+  context.fillRect(0, 0, 1080, 1080);
+
+  [
+    [130, 160, 280, "rgba(98,219,181,.18)"],
+    [930, 110, 340, "rgba(157,145,255,.22)"],
+    [850, 970, 380, "rgba(255,122,104,.18)"]
+  ].forEach(([x, y, radius, color]) => {
+    const glow = context.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, color);
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    context.fillStyle = glow;
+    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  });
+
+  context.strokeStyle = "rgba(255,255,255,.055)";
+  context.lineWidth = 1;
+  for (let x = 0; x <= 1080; x += 54) {
+    context.beginPath(); context.moveTo(x, 0); context.lineTo(x, 1080); context.stroke();
+  }
+  for (let y = 0; y <= 1080; y += 54) {
+    context.beginPath(); context.moveTo(0, y); context.lineTo(1080, y); context.stroke();
+  }
+
+  context.fillStyle = "#f7f5ff";
+  context.font = "800 30px Manrope, sans-serif";
+  context.fillText("MASTER OF KEYBOARD", 72, 92);
+  context.fillStyle = "#62dbb5";
+  context.font = "800 19px Manrope, sans-serif";
+  context.fillText(I18n.t("OSIĄGNIĘCIE ODBLOKOWANE"), 72, 128);
+
+  context.shadowColor = "rgba(245,201,106,.28)";
+  context.shadowBlur = 50;
+  const medalGradient = context.createLinearGradient(350, 205, 730, 585);
+  medalGradient.addColorStop(0, "#fff6d7");
+  medalGradient.addColorStop(.48, "#f5c96a");
+  medalGradient.addColorStop(1, "#c78332");
+  context.fillStyle = medalGradient;
+  canvasRoundRect(context, 350, 205, 380, 380, 96);
+  context.fill();
+  context.shadowBlur = 0;
+  context.strokeStyle = "rgba(255,255,255,.7)";
+  context.lineWidth = 5;
+  canvasRoundRect(context, 366, 221, 348, 348, 82);
+  context.stroke();
+
+  context.fillStyle = "#241a20";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.font = item.icon.length > 1 ? "800 108px 'Space Grotesk', sans-serif" : "800 150px 'Space Grotesk', sans-serif";
+  context.fillText(item.icon, 540, 395);
+  context.textAlign = "left";
+  context.textBaseline = "alphabetic";
+
+  context.fillStyle = "#f7f5ff";
+  context.font = "800 62px 'Space Grotesk', sans-serif";
+  canvasWrapText(context, title, 72, 690, 936, 72, 2);
+  context.fillStyle = "#b7b8ca";
+  context.font = "600 27px Manrope, sans-serif";
+  canvasWrapText(context, copy, 72, 830, 810, 41, 2);
+
+  context.fillStyle = "rgba(255,255,255,.07)";
+  canvasRoundRect(context, 72, 935, 285, 84, 24); context.fill();
+  canvasRoundRect(context, 375, 935, 285, 84, 24); context.fill();
+  context.fillStyle = "#a7a9bb";
+  context.font = "700 18px Manrope, sans-serif";
+  context.fillText(I18n.t("NAGRODA"), 96, 968);
+  context.fillText(I18n.t("AKTUALNY POZIOM"), 399, 968);
+  context.fillStyle = "#f5c96a";
+  context.font = "800 29px 'Space Grotesk', sans-serif";
+  context.fillText(`+${I18n.number(item.reward)} ✦`, 96, 1002);
+  context.fillStyle = "#62dbb5";
+  context.fillText(I18n.number(item.level), 399, 1002);
+  context.fillStyle = "#9d91ff";
+  context.font = "800 20px Manrope, sans-serif";
+  context.fillText("margib.github.io/MasterOfKeyboard", 700, 991);
+}
+
+function rewardShareText() {
+  if (!currentRewardShare) return "";
+  return `${I18n.t("Właśnie zdobyłem nową odznakę w Master of Keyboard!")} ${I18n.t(currentRewardShare.title)} · +${I18n.number(currentRewardShare.reward)} ✦`;
+}
+
+function rewardCanvasBlob() {
+  return new Promise((resolve, reject) => {
+    document.getElementById("reward-share-canvas").toBlob(blob => blob ? resolve(blob) : reject(new Error("Canvas export failed")), "image/png");
+  });
+}
+
+function rewardFileName() {
+  const title = currentRewardShare?.title || "nagroda";
+  const slug = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  return `master-of-keyboard-${slug || "nagroda"}.png`;
+}
+
+async function downloadRewardImage() {
+  if (!currentRewardShare) return;
+  const blob = await rewardCanvasBlob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = rewardFileName();
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  showToast("Grafika nagrody została pobrana.");
+}
+
+async function shareReward() {
+  if (!currentRewardShare) return;
+  const url = "https://margib.github.io/MasterOfKeyboard/";
+  const text = rewardShareText();
+  const blob = await rewardCanvasBlob();
+  const file = new File([blob], rewardFileName(), { type: "image/png" });
+  const shareData = { title: I18n.t("Moja nagroda w Master of Keyboard"), text, url };
+  if (navigator.canShare?.({ files: [file] })) shareData.files = [file];
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      showToast("Nagroda gotowa do pokazania światu!");
+      return;
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+    }
+  }
+  await downloadRewardImage();
+  await navigator.clipboard?.writeText(`${text}\n${url}`).catch(() => {});
+  showToast("Pobrano grafikę, a treść posta skopiowano.");
+}
+
+function shareRewardToSocial(social) {
+  if (!currentRewardShare) return;
+  if (social === "instagram") {
+    shareReward();
+    return;
+  }
+  const url = encodeURIComponent("https://margib.github.io/MasterOfKeyboard/");
+  const text = encodeURIComponent(rewardShareText());
+  const destinations = {
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${url}&quote=${text}`,
+    x: `https://twitter.com/intent/tweet?text=${text}&url=${url}`,
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`
+  };
+  if (destinations[social]) window.open(destinations[social], "_blank", "noopener,noreferrer,width=720,height=640");
 }
 
 async function loadVisitorCount() {
