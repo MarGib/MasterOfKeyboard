@@ -6,7 +6,8 @@ const appDir = path.join(root, "MasterOfKeyboard");
 const sources = await Promise.all([
   fs.readFile(path.join(appDir, "index.html"), "utf8"),
   fs.readFile(path.join(appDir, "app.js"), "utf8"),
-  fs.readFile(path.join(appDir, "core.js"), "utf8")
+  fs.readFile(path.join(appDir, "core.js"), "utf8"),
+  fs.readFile(path.join(appDir, "studio.js"), "utf8")
 ]);
 
 const manual = [

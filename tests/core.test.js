@@ -42,7 +42,7 @@ test("migrates legacy progress without losing lessons or sessions", () => {
     totalChars: 400,
     dailySeconds: 120
   }, new Date(2026, 5, 13, 12));
-  assert.equal(migrated.version, 7);
+  assert.equal(migrated.version, 8);
   assert.deepEqual(migrated.completed, [0, 1]);
   assert.equal(migrated.sessions[0].kind, "game");
   assert.equal(migrated.sessions[0].wpm, null);
@@ -55,6 +55,20 @@ test("migrates legacy progress without losing lessons or sessions", () => {
   assert.equal(migrated.bonusSparks, 0);
   assert.deepEqual(migrated.technique.rhythmIntervals, []);
   assert.deepEqual(migrated.learningPlan.reviews, {});
+});
+
+test("keeps a bounded private movement trace in session records", () => {
+  const trace = Array.from({ length: 190 }, (_, index) => ({
+    expected: "a",
+    pressed: index === 189 ? "s" : "a",
+    correct: index !== 189,
+    reactionMs: 300 + index,
+    intervalMs: 250
+  }));
+  const session = core.makeSessionRecord({ kind: "lesson", label: "Trace", attempts: 190, correctChars: 189, trace });
+  assert.equal(session.trace.length, 160);
+  assert.equal(session.trace.at(-1).pressed, "s");
+  assert.equal(session.trace.at(-1).correct, false);
 });
 
 test("calculates current and longest real training streak", () => {

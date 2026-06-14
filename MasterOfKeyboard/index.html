@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2.1.1">
+  <link rel="stylesheet" href="styles.css?v=2.2.0">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Przejdź do głównej treści</a>
@@ -46,6 +46,10 @@
         <button class="nav-item" data-view="trainer">
           <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M8 5a3 3 0 0 0-3 3v1a3 3 0 0 0 0 6v1a3 3 0 0 0 5 2.2M16 5a3 3 0 0 1 3 3v1a3 3 0 0 1 0 6v1a3 3 0 0 1-5 2.2M12 4v16M8 9h4M12 15h4"/></svg></span>
           <span>Trener</span>
+        </button>
+        <button class="nav-item" data-view="studio">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 15V9M12 15V7M16 15v-4M7 19v2M17 19v2"/></svg></span>
+          <span>Studio</span>
         </button>
         <button class="nav-item" data-view="custom">
           <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v5h5M8 12h8M8 16h6"/></svg></span>
@@ -115,7 +119,7 @@
         <span id="sound-status">Dźwięki włączone</span>
       </div>
       <div class="author-credit">
-        <span>Projekt i publikacja · <b id="app-version">v2.1.1</b></span>
+        <span>Projekt i publikacja · <b id="app-version">v2.2.0</b></span>
         <div>
           <a href="mailto:mariusz.gibki@gmail.com">mariusz.gibki@gmail.com</a>
           <a href="https://margib.blogspot.com" target="_blank" rel="noopener">Blog autora <span aria-hidden="true">↗</span></a>
@@ -159,7 +163,10 @@
       <section class="view active" id="practice-view">
         <div class="section-heading">
           <div><span class="eyebrow">Ścieżka nauki</span><h2 id="lesson-title">Rząd podstawowy</h2><p id="lesson-subtitle">Zacznij spokojnie. Palce wracają na klawisze bazowe.</p></div>
-          <button class="ghost-button" id="restart-lesson">Zacznij od nowa</button>
+          <div class="practice-heading-actions">
+            <button class="focus-mode-button" id="focus-mode-toggle" aria-pressed="false"><span>◉</span><strong>Skupienie: prowadzenie</strong></button>
+            <button class="ghost-button" id="restart-lesson">Zacznij od nowa</button>
+          </div>
         </div>
 
         <div class="lesson-track" id="lesson-track"></div>
@@ -309,10 +316,98 @@
         </section>
       </section>
 
+      <section class="view" id="studio-view">
+        <div class="section-heading studio-heading">
+          <div><span class="eyebrow">Twoje centrum rozwoju</span><h2>Studio mistrzostwa</h2><p>Jedno spokojne miejsce do diagnozy, specjalistycznych treningów, personalizacji i potwierdzania postępów.</p></div>
+          <button class="primary-button" id="studio-start-recommendation">Rozpocznij zalecany trening</button>
+        </div>
+
+        <article class="studio-hero">
+          <div class="studio-score-ring"><span>POZIOM TECHNIKI</span><strong id="studio-score">0</strong><small>/ 100</small></div>
+          <div class="studio-hero-copy"><span class="eyebrow">Profil mistrzostwa</span><h3 id="studio-grade">Początek</h3><p id="studio-recommendation">Każdy poprawny ruch pomoże zbudować pełną mapę Twoich umiejętności.</p><div class="studio-dimensions" id="studio-dimensions"></div></div>
+          <div class="studio-hero-actions"><button class="ghost-button" data-studio-tab-target="map">Otwórz mapę</button><button class="ghost-button" data-studio-tab-target="certificate">Raport i certyfikat</button></div>
+        </article>
+
+        <nav class="studio-tabs" aria-label="Narzędzia studia">
+          <button class="active" data-studio-tab="map">Mapa klawiszy</button>
+          <button data-studio-tab="analysis">Powtórka błędu</button>
+          <button data-studio-tab="paths">Ścieżki specjalistyczne</button>
+          <button data-studio-tab="style">Skupienie i wygląd</button>
+          <button data-studio-tab="certificate">Raport mistrzostwa</button>
+        </nav>
+
+        <div class="studio-panel active" data-studio-panel="map">
+          <article class="studio-card mastery-map-card">
+            <div class="card-title"><div><span class="eyebrow">Interaktywna mapa umiejętności</span><h3>Kliknij klawisz, aby przejść od diagnozy do ćwiczenia</h3></div><small>Zielony: pewny · żółty: rozwijany · czerwony: wymaga uwagi</small></div>
+            <div class="studio-mastery-grid" id="studio-mastery-grid"></div>
+          </article>
+          <aside class="studio-card key-insight-card">
+            <span class="eyebrow">Wybrany klawisz</span><kbd id="studio-key-symbol">F</kbd><h3 id="studio-key-title">Kotwica lewej dłoni</h3><p id="studio-key-copy">Kliknij dowolny klawisz na mapie, aby zobaczyć jego wynik i przygotować ćwiczenie.</p>
+            <div class="key-insight-stats"><div><span>Dokładność</span><strong id="studio-key-accuracy">—</strong></div><div><span>Pewność</span><strong id="studio-key-confidence">0%</strong></div><div><span>Próby</span><strong id="studio-key-attempts">0</strong></div></div>
+            <button class="primary-button" id="studio-train-key">Ćwicz ten klawisz</button>
+          </aside>
+        </div>
+
+        <div class="studio-panel" data-studio-panel="analysis">
+          <article class="studio-card replay-card">
+            <div class="card-title"><div><span class="eyebrow">Analiza ostatniej sesji</span><h3>Odtwórz rytm i zobacz momenty zawahania</h3></div><button class="ghost-button" id="studio-replay-play">Odtwórz analizę</button></div>
+            <div class="replay-summary" id="studio-replay-summary"></div>
+            <div class="replay-timeline" id="studio-replay-timeline"></div>
+            <p class="replay-detail" id="studio-replay-detail">Ukończ lekcję lub test, aby zobaczyć szczegółową oś ruchów.</p>
+          </article>
+          <aside class="studio-card repair-card">
+            <span class="eyebrow">Automatyczna naprawa</span><h3 id="studio-repair-title">Czekam na ostatnią sesję</h3><p id="studio-repair-copy">Po wykryciu błędu lub wolnego ruchu przygotuję krótką, celowaną powtórkę.</p><button class="primary-button" id="studio-start-repair">Uruchom ćwiczenie naprawcze</button>
+          </aside>
+        </div>
+
+        <div class="studio-panel" data-studio-panel="paths">
+          <div class="specialist-paths" id="specialist-paths"></div>
+        </div>
+
+        <div class="studio-panel" data-studio-panel="style">
+          <article class="studio-card focus-settings-card">
+            <span class="eyebrow">Stopniowe zdejmowanie podpowiedzi</span><h3>Tryb skupienia</h3><p>Aplikacja może prowadzić każdy ruch, ograniczyć podpowiedzi albo pozostawić tylko tekst. Po błędzie potrzebne wskazówki wrócą na chwilę automatycznie.</p>
+            <div class="focus-options" id="focus-options">
+              <button data-focus-choice="guided"><b>01</b><strong>Prowadzenie</strong><small>Pełna klawiatura, dłonie i trener.</small></button>
+              <button data-focus-choice="minimal"><b>02</b><strong>Skupienie</strong><small>Tekst, klawiatura i najważniejsze sygnały.</small></button>
+              <button data-focus-choice="immersive"><b>03</b><strong>Bez podpórek</strong><small>Tylko tekst i dyskretna pomoc po błędzie.</small></button>
+            </div>
+          </article>
+          <article class="studio-card personality-card">
+            <span class="eyebrow">Osobisty charakter interfejsu</span><h3>Atmosfera treningu</h3><p>Wybierz sposób, w jaki aplikacja podkreśla postęp. Motyw kolorystyczny nadal możesz zmieniać niezależnie.</p>
+            <div class="personality-options" id="personality-options">
+              <button data-personality="calm"><i></i><strong>Spokojna</strong><small>Miękkie światło i łagodne przejścia.</small></button>
+              <button data-personality="precision"><i></i><strong>Precyzyjna</strong><small>Wyraźniejsze linie i sygnały techniczne.</small></button>
+              <button data-personality="energy"><i></i><strong>Energetyczna</strong><small>Żywsze akcenty sukcesu.</small></button>
+              <button data-personality="minimal"><i></i><strong>Minimalna</strong><small>Najspokojniejszy wygląd bez ozdobników.</small></button>
+            </div>
+          </article>
+        </div>
+
+        <div class="studio-panel" data-studio-panel="certificate">
+          <article class="studio-card mastery-report-card">
+            <div><span class="eyebrow">Raport mistrzostwa</span><h3>Twój rzeczywisty profil pisania</h3><p>Raport łączy dokładność, pokrycie klawiatury, rytm, technikę palców i regularność. Certyfikat staje się dostępny po osiągnięciu stabilnego poziomu.</p><div class="mastery-report-list" id="mastery-report-list"></div></div>
+            <div class="certificate-preview"><canvas id="certificate-canvas" width="1200" height="850" aria-label="Certyfikat Master of Keyboard"></canvas><span id="certificate-status">Certyfikat treningowy w przygotowaniu</span><div><button class="primary-button" id="share-certificate">Udostępnij raport</button><button class="ghost-button" id="download-certificate">Pobierz certyfikat</button></div></div>
+          </article>
+        </div>
+      </section>
+
       <section class="view" id="tutorial-view">
         <div class="section-heading tutorial-heading">
           <div><span class="eyebrow">Od pierwszego ułożenia dłoni</span><h2>Samouczek techniki</h2><p>Przejdziemy razem od pozycji bazowej do pierwszych płynnych fraz.</p></div>
         </div>
+
+        <details class="tutorial-toolkit">
+          <summary><span>Jak aplikacja pomaga po samouczku?</span><strong>Mapa umiejętności, skupienie i ścieżki specjalistyczne</strong></summary>
+          <div>
+            <article><b>01</b><span><strong>Mapa znajduje słabe klawisze</strong><small>Kliknij klawisz w Studiu, aby natychmiast uruchomić dopasowaną powtórkę.</small></span></article>
+            <article><b>02</b><span><strong>Powtórka błędu pokazuje przyczynę</strong><small>Oś ostatniej sesji wskazuje pomyłki, zawahania i nierówny rytm.</small></span></article>
+            <article><b>03</b><span><strong>Animacja pokazuje właściwy ruch</strong><small>Strzałka i aktywny palec wskazują kierunek sięgnięcia oraz powrót na rząd bazowy.</small></span></article>
+            <article><b>04</b><span><strong>Ścieżki uczą realnych zastosowań</strong><small>Wybierz trening do pracy, programowania, liczb, znaków językowych lub długiego tekstu.</small></span></article>
+            <article><b>05</b><span><strong>Skupienie i wygląd rosną razem z Tobą</strong><small>Stopniowo ukrywaj podpowiedzi i dobierz spokojną, precyzyjną, energiczną lub minimalną atmosferę.</small></span></article>
+            <article><b>06</b><span><strong>Raport potwierdza pełne opanowanie</strong><small>Pięć wymiarów techniki tworzy czytelny profil oraz certyfikat gotowy do udostępnienia.</small></span></article>
+          </div>
+        </details>
 
         <div class="tutorial-layout">
           <aside class="tutorial-path">
@@ -582,7 +677,7 @@
           <div class="best-result"><span>Najlepsze tempo</span><strong><span id="best-wpm">0</span> WPM</strong><small>Twój kwalifikowany rekord</small></div>
         </div>
         <article class="profile-settings-card">
-          <div class="card-title"><div><span class="eyebrow">Profil treningowy</span><h3>Ćwicz na swojej klawiaturze i według własnego celu</h3></div><span class="data-version">DANE V7</span></div>
+          <div class="card-title"><div><span class="eyebrow">Profil treningowy</span><h3>Ćwicz na swojej klawiaturze i według własnego celu</h3></div><span class="data-version">DANE V8</span></div>
           <div class="profile-settings-grid">
             <label>Język interfejsu<select id="profile-language"><option value="pl">Polski</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option></select></label>
             <label>Układ klawiatury<select id="profile-keyboard-layout"><option value="pl">Polski programisty</option><option value="en">English QWERTY</option><option value="de">Deutsch QWERTZ</option><option value="fr">Français AZERTY</option><option value="es">Español QWERTY</option><option value="it">Italiano QWERTY</option></select></label>
@@ -711,9 +806,10 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="version.js?v=2.1.1"></script>
-  <script src="i18n.js?v=2.1.1"></script>
-  <script src="core.js?v=2.1.1"></script>
-  <script src="app.js?v=2.1.1"></script>
+  <script src="version.js?v=2.2.0"></script>
+  <script src="i18n.js?v=2.2.0"></script>
+  <script src="core.js?v=2.2.0"></script>
+  <script src="studio.js?v=2.2.0"></script>
+  <script src="app.js?v=2.2.0"></script>
 </body>
 </html>

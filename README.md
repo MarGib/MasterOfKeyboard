@@ -1,7 +1,7 @@
 # Master of Keyboard
 
-[![Version](https://img.shields.io/badge/version-2.1.1-7667e8)](VERSION)
-[![Tests](https://img.shields.io/badge/tests-22%20passing-35b99a)](tests/core.test.js)
+[![Version](https://img.shields.io/badge/version-2.2.0-7667e8)](VERSION)
+[![Tests](https://img.shields.io/badge/tests-27%20passing-35b99a)](tests/core.test.js)
 [![GitHub Pages](https://img.shields.io/badge/live-GitHub%20Pages-f16858)](https://margib.github.io/MasterOfKeyboard/)
 
 **Live application / Publiczna aplikacja:**

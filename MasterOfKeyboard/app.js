@@ -1,5 +1,6 @@
 const Core = window.MOKCore;
 const I18n = window.MOKI18n;
+const Studio = window.MOKStudio;
 
 const lessons = [
   { title: "Rząd podstawowy", subtitle: "Zacznij spokojnie. Palce wracają na klawisze bazowe.", label: "ASDF JKL", text: "asdf jkl; asdf jkl; sad fall ask dad; flask salad; jak las; sad jak las" },
@@ -75,6 +76,7 @@ const interfaceTourSteps = [
   { view: "practice", selector: "#practice-view .coach-grid", kicker: "PODPOWIEDŹ DŁONI", title: "Wiesz, którego palca użyć", copy: "Podświetlona dłoń i palec pokazują właściwy ruch dla następnego znaku." },
   { view: "practice", selector: "#practice-view .keyboard-wrap", kicker: "KLAWIATURA EKRANOWA", title: "Klawisz prowadzi Cię kolorem", copy: "Następny klawisz pulsuje, a każdy kolor odpowiada innemu palcowi. Z czasem przestaniesz potrzebować tej podpowiedzi." },
   { view: "trainer", selector: "#trainer-view .trainer-hero", kicker: "INTELIGENTNY TRENER", title: "Każdy trening zmienia następny plan", copy: "Trener analizuje pomyłki, dokładność i tempo, wskazuje priorytetowe klawisze oraz generuje dopasowane ćwiczenie." },
+  { view: "studio", selector: "#studio-view .studio-hero", kicker: "STUDIO MISTRZOSTWA", title: "Diagnoza zamienia się w konkretny trening", copy: "Mapa umiejętności, powtórka błędu, ścieżki specjalistyczne, tryb skupienia, wygląd oraz raport mistrzostwa są dostępne w jednym spokojnym miejscu." },
   { view: "custom", selector: "#custom-view .custom-editor-card", kicker: "WŁASNY TEKST", title: "Ćwicz na materiale, który naprawdę piszesz", copy: "Wklej dowolny tekst, a aplikacja zamieni go w pełny trening z podświetlaniem, statystykami i analizą techniki." },
   { view: "tutorial", selector: "#tutorial-view .tutorial-guide", kicker: "SAMOUCZEK", title: "Najpierw zbuduj dobrą technikę", copy: "Samouczek prowadzi od ułożenia dłoni przez pojedyncze palce aż do pełnych zdań." },
   { view: "game", selector: "#game-view .game-library", kicker: "SALON GIER", title: "Refleks też może uczyć", copy: "Gry utrwalają położenie klawiszy, rytm, polskie znaki i pamięć palców bez monotonii." },
@@ -93,6 +95,8 @@ const techniqueSlides = [
   { kicker: "ŚCIEŻKA NAUKI", title: "Lekcje stopniowo zdejmują podpórki", copy: "Aplikacja najpierw prowadzi każdy palec, potem łączy ruchy w słowa, zdania i naturalne tempo.", bullets: ["Samouczek uczy techniki pojedynczych palców.", "Lekcje utrwalają rzędy i całe słowa.", "Gry oraz test szybkości sprawdzają odruchy."], visual: "path" },
   { kicker: "CODZIENNY PLAN", title: "Dziesięć minut wystarczy", copy: "Krótki, regularny trening daje pamięci mięśniowej więcej niż rzadka, długa sesja.", bullets: ["2 minuty: pozycja dłoni i spokojna rozgrzewka.", "5 minut: jedna lekcja z naciskiem na dokładność.", "2 minuty: wybrana gra, 1 minuta: test szybkości."], visual: "plan" },
   { kicker: "POWÓD DO POWROTU", title: "Zbieraj iskry i buduj serię", copy: "Każdy wpisany znak, ukończony etap i rozegrana sesja powiększają Twój wynik treningowy.", bullets: ["Iskry nagradzają rzeczywistą praktykę.", "Dzienny cel przypomina o krótkiej sesji.", "Poziomy i mapa klawiszy pokazują długofalowy rozwój."], visual: "rewards" }
+  ,{ kicker: "SAMODZIELNOŚĆ", title: "Zdejmuj podpowiedzi we właściwym momencie", copy: "Tryb skupienia pomaga przejść od pełnego prowadzenia do pisania bez patrzenia na klawiaturę.", bullets: ["Zacznij z pełną mapą dłoni i klawiszy.", "Gdy ruchy są pewne, pozostaw tylko najważniejsze sygnały.", "Po błędzie podpowiedź wróci na chwilę, aby poprawić technikę."], visual: "eyes" }
+  ,{ kicker: "STUDIO MISTRZOSTWA", title: "Każdy słaby punkt ma własne ćwiczenie", copy: "Mapa klawiszy i analiza ostatniej sesji pokazują nie tylko wynik, lecz także najlepszy kolejny krok.", bullets: ["Kliknij słaby klawisz, aby przygotować jego trening.", "Odtwórz błędy oraz wolne ruchy z ostatniej sesji.", "Wybierz ścieżkę dopasowaną do pracy, kodu, cyfr lub znaków językowych."], visual: "path" }
 ];
 
 const speedTexts = [
@@ -172,6 +176,13 @@ const customTrainingTheory = {
   check: ["Patrz na tekst i bieżący znak.", "Nie przyspieszaj na łatwych słowach.", "Po błędzie spokojnie odzyskaj pozycję bazową."],
   avoid: "Nie wklejaj bardzo długiego tekstu na jedną sesję. Krótszy, ukończony trening daje lepszą informację zwrotną."
 };
+const specialistPaths = [
+  { id: "office", icon: "✉", title: "Praca i komunikacja", copy: "E-maile, spotkania, naturalne zdania i interpunkcja używana każdego dnia.", level: "Codzienna płynność", text: "Dzień dobry, przesyłam krótkie podsumowanie spotkania. Ustaliliśmy priorytety, terminy oraz kolejne kroki. Proszę o potwierdzenie, czy możemy rozpocząć następny etap projektu." },
+  { id: "code", icon: "</>", title: "Programowanie", copy: "Nazwy techniczne, nawiasy, znaki oraz rytm potrzebny podczas pisania kodu.", level: "Kod bez szukania klawiszy", text: "const result = items.filter(item => item.active).map(item => item.value); function updateState(value) { return value ?? defaultValue; }" },
+  { id: "numbers", icon: "123", title: "Liczby i dane", copy: "Daty, wartości, procenty i krótkie zestawienia przydatne w arkuszach.", level: "Pewność cyfr", text: "Raport 2026: wynik 98 procent, budżet 12500, termin 14.06, wzrost 8.4 procent. Tabela zawiera 24 wiersze i 7 kolumn." },
+  { id: "accents", icon: "ĄÉ", title: "Znaki językowe", copy: "Znaki diakrytyczne i skróty właściwe dla wybranego języka oraz systemu.", level: "Pełna klawiatura", text: "Zażółć gęślą jaźń. Późną jesienią źdźbła trawy lśnią, a ćma krąży nad łąką. Ćwicz dokładnie i spokojnie." },
+  { id: "endurance", icon: "∞", title: "Długie formy", copy: "Stabilny rytm, rozluźnione dłonie i koncentracja podczas dłuższego tekstu.", level: "Wytrzymałość", text: "Dłuższe pisanie wymaga spokojnego rytmu i rozluźnionych dłoni. Warto czytać kilka słów do przodu, oddychać regularnie oraz robić krótkie przerwy, zanim pojawi się zmęczenie." }
+];
 const audienceProfiles = {
   adult: {
     name: "Trener", face: "✦", avatar: "MK", kicker: "Twój trening", greeting: "Dzień dobry, Mistrzu",
@@ -213,7 +224,7 @@ const audienceProfiles = {
 
 I18n.localizeData([
   lessons, tutorialStages, tutorialTips, tutorialTheory, lessonTheory, interfaceTourSteps, techniqueSlides,
-  speedTexts, fingerGroups, goalDetails, platformDetails, customTextSamples, customTrainingTheory, audienceProfiles
+  speedTexts, fingerGroups, goalDetails, platformDetails, customTextSamples, customTrainingTheory, specialistPaths, audienceProfiles
 ]);
 
 const localizedFingerNames = {
@@ -342,6 +353,7 @@ let adaptivePracticeType = "adaptive";
 let customPractice = false;
 let customPracticeText = "";
 let adaptiveFocusKeys = [];
+let activeSpecialistPath = "";
 const placementText = localizePhysicalText("asdf jkl; fdsa ;lkj qwer uiop zxcv nm,. spokojny rytm pomaga pisac dokladnie kazdy palec wraca na swoje miejsce");
 let placement = freshSession(placementText);
 let placementReturnFocus = null;
@@ -356,6 +368,10 @@ let soundOn = localStorage.getItem("mok-sound") !== "off";
 let audioContext;
 let activeTheme = localStorage.getItem("mok-theme") || "dark";
 let largeTextOn = localStorage.getItem("mok-large-text") === "on";
+let focusMode = localStorage.getItem("mok-focus-mode") || "guided";
+let activePersonality = localStorage.getItem("mok-personality") || "calm";
+let selectedStudioKey = "f";
+let studioReplayTimer = null;
 let interfaceTourIndex = 0;
 let interfaceTourOpen = false;
 let interfaceTourReturnView = "practice";
@@ -386,7 +402,7 @@ function saveProgress() {
 }
 
 function freshSession(text) {
-  return { text, index: 0, typed: [], errors: 0, correct: 0, attempts: 0, correctKeystrokes: 0, incorrectKeystrokes: 0, corrections: 0, streak: 0, bestStreak: 0, started: 0, ended: false, promptAt: performance.now(), lastKeyAt: 0, intervals: [], reactionTimes: [], keyHits: {}, keyMisses: {}, lastExpected: "", lastPressed: "", lastCorrect: null, lastReactionMs: 0 };
+  return { text, index: 0, typed: [], errors: 0, correct: 0, attempts: 0, correctKeystrokes: 0, incorrectKeystrokes: 0, corrections: 0, streak: 0, bestStreak: 0, started: 0, ended: false, promptAt: performance.now(), lastKeyAt: 0, intervals: [], reactionTimes: [], trace: [], keyHits: {}, keyMisses: {}, lastExpected: "", lastPressed: "", lastCorrect: null, lastReactionMs: 0 };
 }
 
 function freshTutorialSession(text) {
@@ -399,6 +415,8 @@ function init() {
   initializeLocalizationControls();
   applyTheme(activeTheme);
   applyLargeText(largeTextOn);
+  applyFocusMode(focusMode);
+  applyPersonality(activePersonality);
   applyAudienceMode();
   updateSoundControl();
   buildKeyboards();
@@ -410,6 +428,7 @@ function init() {
   renderTutorial();
   resetSpeed();
   renderProgress();
+  renderStudio();
   bindEvents();
   updateDaily();
   updateRewards();
@@ -419,7 +438,7 @@ function init() {
   loadVisitorCount();
   syncActiveGuidance();
   const requestedView = new URLSearchParams(location.search).get("view");
-  if (["practice", "trainer", "custom", "game", "challenges", "speed", "progress", "tutorial"].includes(requestedView)) switchView(requestedView);
+  if (["practice", "trainer", "studio", "custom", "game", "challenges", "speed", "progress", "tutorial"].includes(requestedView)) switchView(requestedView);
   else document.getElementById("practice-text").focus();
   if (!progress.profile.configured) {
     setTimeout(openProfileModal, 350);
@@ -713,8 +732,244 @@ function renderTechniqueLab(technique) {
   setText("lab-weakest-finger", technique.weakestFinger ? `${localizedFingerNameById(technique.weakestFinger.id)} · ${technique.weakestFinger.accuracy}%` : "Jeszcze nie wykryto");
 }
 
+function studioProfile() {
+  return Studio.masteryProfile(progress, Core);
+}
+
+function switchStudioTab(name) {
+  document.querySelectorAll("[data-studio-tab]").forEach(button => button.classList.toggle("active", button.dataset.studioTab === name));
+  document.querySelectorAll("[data-studio-panel]").forEach(panel => panel.classList.toggle("active", panel.dataset.studioPanel === name));
+}
+
+function renderStudio() {
+  const profile = studioProfile();
+  const weak = profile.keyAnalysis.weakKeys[0] || profile.keyAnalysis.untrainedKeys[0];
+  const recommendation = weak
+    ? `${I18n.t("Największy zwrot da teraz krótki trening klawisza")} ${displayKey(weak.key)}. ${I18n.t("Kliknij go na mapie lub rozpocznij zalecane ćwiczenie.")}`
+    : "Mapa jest stabilna. Wybierz ścieżkę specjalistyczną albo sprawdź płynność w teście szybkości.";
+  document.querySelector(".studio-score-ring")?.style.setProperty("--studio-score", `${profile.score * 3.6}deg`);
+  setText("studio-score", profile.score);
+  setText("studio-grade", profile.grade);
+  setText("studio-recommendation", recommendation);
+  document.getElementById("studio-dimensions").innerHTML = profile.dimensions.map(item => `<div><span>${escapeHtml(item.label)}</span><i><b style="width:${item.value}%"></b></i><strong>${item.value}</strong></div>`).join("");
+  document.getElementById("studio-mastery-grid").innerHTML = profile.keyAnalysis.stats.map(item => `
+    <button data-studio-key="${item.key}" data-status="${item.status}" class="${item.key === selectedStudioKey ? "active" : ""}" style="--mastery:${item.mastery}%">
+      <kbd>${displayKey(item.key)}</kbd><span>${item.mastery}%</span><small>${item.attempts ? `${item.accuracy}% · ${item.attempts} prób` : "Nowy klawisz"}</small>
+    </button>`).join("");
+  renderStudioKeyInsight(selectedStudioKey);
+  renderStudioReplay();
+  document.getElementById("specialist-paths").innerHTML = specialistPaths.map((path, index) => `
+    <article class="specialist-path" style="--path-index:${index}">
+      <span class="path-icon">${escapeHtml(path.icon)}</span><div><span class="eyebrow">${escapeHtml(path.level)}</span><h3>${escapeHtml(path.title)}</h3><p>${escapeHtml(path.copy)}</p></div>
+      <button class="ghost-button" data-specialist-path="${path.id}">Rozpocznij ścieżkę</button>
+    </article>`).join("");
+  document.querySelectorAll("[data-focus-choice]").forEach(button => button.classList.toggle("active", button.dataset.focusChoice === focusMode));
+  document.querySelectorAll("[data-personality]").forEach(button => button.classList.toggle("active", button.dataset.personality === activePersonality));
+  document.getElementById("mastery-report-list").innerHTML = profile.dimensions.map(item => `<div><span>${escapeHtml(item.label)}</span><strong>${item.value}/100</strong><i><b style="width:${item.value}%"></b></i></div>`).join("");
+  setText("certificate-status", profile.certificateReady ? "Certyfikat gotowy do pobrania i udostępnienia" : `Certyfikat odblokuje się przy stabilnym poziomie. Aktualnie: ${profile.score}/100.`);
+  document.getElementById("download-certificate").disabled = !profile.certificateReady;
+  document.getElementById("share-certificate").disabled = !profile.certificateReady;
+  drawCertificate(profile);
+}
+
+function renderStudioKeyInsight(key) {
+  selectedStudioKey = Core.baseKey(key || "f");
+  const profile = studioProfile();
+  const item = profile.keyAnalysis.stats.find(entry => entry.key === selectedStudioKey) || profile.keyAnalysis.stats[0];
+  const finger = Core.fingerForKey(item.key);
+  setText("studio-key-symbol", displayKey(item.key));
+  setText("studio-key-title", finger ? `${localizedFingerNameById(finger.id)} · ${item.status === "stable" ? "ruch pewny" : item.status === "critical" ? "wymaga naprawy" : "w trakcie nauki"}` : "Wybrany klawisz");
+  setText("studio-key-copy", item.attempts ? `Trener przeanalizował ${item.attempts} prób. Ćwiczenie zwiększy częstotliwość tego klawisza i jego najbliższych połączeń.` : "Ten klawisz nie ma jeszcze wystarczającej liczby prób. Krótki trening zbuduje pierwszy wiarygodny wynik.");
+  setText("studio-key-accuracy", item.accuracy === null ? "—" : `${item.accuracy}%`);
+  setText("studio-key-confidence", `${item.confidence}%`);
+  setText("studio-key-attempts", item.attempts);
+}
+
+function latestReplay() {
+  const session = [...(progress.sessions || [])].reverse().find(item => Array.isArray(item.trace) && item.trace.length);
+  return { session, replay: Studio.sessionReplay(session || {}) };
+}
+
+function renderStudioReplay() {
+  const { session, replay } = latestReplay();
+  document.getElementById("studio-replay-summary").innerHTML = [
+    ["Sesja", session?.label || "Brak zapisanej osi ruchów"],
+    ["Czyste ruchy", session ? `${replay.cleanRate}%` : "—"],
+    ["Błędy", replay.errors.length],
+    ["Wolne ruchy", replay.slow.length]
+  ].map(([label, value]) => `<div><span>${escapeHtml(String(label))}</span><strong>${escapeHtml(String(value))}</strong></div>`).join("");
+  const max = Math.max(1, ...replay.moments.map(item => item.reactionMs || item.intervalMs || 1));
+  document.getElementById("studio-replay-timeline").innerHTML = replay.moments.length
+    ? replay.moments.map(item => `<button data-replay-index="${item.index}" data-issue="${item.issue}" style="height:${Math.max(12, Math.min(100, (item.reactionMs || item.intervalMs) / max * 100))}%" aria-label="${escapeHtml(`${item.expected} → ${item.pressed}`)}"></button>`).join("")
+    : `<span class="studio-empty">Ukończ nową lekcję albo test. Od tej wersji aplikacja zapisze krótką, prywatną oś ruchów na tym urządzeniu.</span>`;
+  const worst = replay.worst;
+  setText("studio-repair-title", worst ? worst.issue === "error" ? `Naprawiamy ${displayKey(worst.expected)} → ${displayKey(worst.pressed)}` : `Utrwalamy wolny klawisz ${displayKey(worst.expected)}` : "Czekam na ostatnią sesję");
+  setText("studio-repair-copy", worst ? worst.issue === "error" ? "Trener przygotuje naprzemienne ruchy, które pomogą rozdzielić pomylone klawisze." : `Reakcja trwała ${Math.round(worst.reactionMs)} ms. Krótka powtórka pomoże skrócić drogę palca.` : "Po wykryciu błędu lub wolnego ruchu przygotuję krótką, celowaną powtórkę.");
+  document.getElementById("studio-start-repair").disabled = !replay.moments.length;
+  setText("studio-replay-detail", replay.worst ? replayMomentCopy(replay.worst) : "Ukończ lekcję lub test, aby zobaczyć szczegółową oś ruchów.");
+}
+
+function replayMomentCopy(moment) {
+  if (moment.issue === "error") return `Oczekiwano ${displayKey(moment.expected)}, naciśnięto ${displayKey(moment.pressed)}. Właściwy palec: ${fingerNameFor(moment.expected)}.`;
+  if (moment.issue === "slow") return `${displayKey(moment.expected)} było poprawne, ale reakcja trwała ${Math.round(moment.reactionMs)} ms. Powtórz ruch spokojnie, wracając na bazę.`;
+  return `${displayKey(moment.expected)}: czysty ruch w ${Math.round(moment.reactionMs || moment.intervalMs)} ms.`;
+}
+
+function playStudioReplay() {
+  clearInterval(studioReplayTimer);
+  const buttons = [...document.querySelectorAll("#studio-replay-timeline [data-replay-index]")];
+  if (!buttons.length) return;
+  const replay = latestReplay().replay;
+  let index = 0;
+  studioReplayTimer = setInterval(() => {
+    buttons.forEach(button => button.classList.remove("playing"));
+    const button = buttons[index];
+    button.classList.add("playing");
+    setText("studio-replay-detail", replayMomentCopy(replay.moments[index]));
+    index++;
+    if (index >= buttons.length) {
+      clearInterval(studioReplayTimer);
+      setTimeout(() => button.classList.remove("playing"), 500);
+    }
+  }, 145);
+}
+
+function startKeyMasteryTraining(key = selectedStudioKey) {
+  activeSpecialistPath = "";
+  adaptivePractice = true;
+  adaptivePracticeType = "adaptive";
+  customPractice = false;
+  adaptiveFocusKeys = [Core.baseKey(key)];
+  currentLesson = lessonForFocus(adaptiveFocusKeys);
+  practice = freshSession(localizePhysicalText(Core.generateAdaptiveDrill(adaptiveFocusKeys, 150)));
+  buildLessonTrack();
+  switchView("practice");
+  renderPractice();
+  showToast(`Trening klawisza ${displayKey(key)} jest gotowy.`);
+}
+
+function startSpecialistPath(id) {
+  const path = specialistPaths.find(item => item.id === id);
+  if (!path) return;
+  activeSpecialistPath = path.id;
+  adaptivePractice = true;
+  adaptivePracticeType = "specialist";
+  customPractice = false;
+  adaptiveFocusKeys = [];
+  practice = freshSession(localizePhysicalText(path.text));
+  switchView("practice");
+  renderPractice();
+  showToast(`Rozpoczynasz ścieżkę: ${path.title}`);
+}
+
+function startStudioRepair() {
+  const replay = latestReplay().replay;
+  const keys = [...new Set([...replay.errors.flatMap(item => [item.expected, item.pressed]), ...replay.slow.map(item => item.expected)].map(Core.baseKey).filter(key => /^[a-z]$/.test(key)))].slice(0, 4);
+  if (keys.length) startKeyMasteryTraining(keys[0]);
+  else startAdaptiveTraining();
+}
+
+function applyFocusMode(mode) {
+  focusMode = ["guided", "minimal", "immersive"].includes(mode) ? mode : "guided";
+  localStorage.setItem("mok-focus-mode", focusMode);
+  document.body.dataset.focusMode = focusMode;
+  const labels = { guided: "Skupienie: prowadzenie", minimal: "Skupienie: mniej podpowiedzi", immersive: "Skupienie: bez podpórek" };
+  const button = document.getElementById("focus-mode-toggle");
+  if (button) {
+    button.querySelector("strong").textContent = I18n.t(labels[focusMode]);
+    button.setAttribute("aria-pressed", String(focusMode !== "guided"));
+  }
+  document.querySelectorAll("[data-focus-choice]").forEach(option => option.classList.toggle("active", option.dataset.focusChoice === focusMode));
+}
+
+function cycleFocusMode() {
+  const modes = ["guided", "minimal", "immersive"];
+  applyFocusMode(modes[(modes.indexOf(focusMode) + 1) % modes.length]);
+  showToast({ guided: "Włączono pełne prowadzenie", minimal: "Ograniczono podpowiedzi", immersive: "Włączono pisanie bez podpórek" }[focusMode]);
+}
+
+function applyPersonality(personality) {
+  activePersonality = ["calm", "precision", "energy", "minimal"].includes(personality) ? personality : "calm";
+  localStorage.setItem("mok-personality", activePersonality);
+  document.body.dataset.personality = activePersonality;
+  document.querySelectorAll("[data-personality]").forEach(option => option.classList.toggle("active", option.dataset.personality === activePersonality));
+}
+
+function drawCertificate(profile = studioProfile()) {
+  const canvas = document.getElementById("certificate-canvas");
+  if (!canvas) return;
+  const context = canvas.getContext("2d");
+  const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+  gradient.addColorStop(0, "#08111d");
+  gradient.addColorStop(.55, "#16172c");
+  gradient.addColorStop(1, "#28172e");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.strokeStyle = "#62dbb5";
+  context.lineWidth = 5;
+  context.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
+  context.strokeStyle = "rgba(255,255,255,.18)";
+  context.lineWidth = 1;
+  context.strokeRect(60, 60, canvas.width - 120, canvas.height - 120);
+  context.textAlign = "center";
+  context.fillStyle = "#62dbb5";
+  context.font = "800 24px Manrope, sans-serif";
+  context.fillText(I18n.t("RAPORT MISTRZOSTWA"), canvas.width / 2, 135);
+  context.fillStyle = "#f8f7ff";
+  context.font = "800 62px Space Grotesk, sans-serif";
+  context.fillText("MASTER OF KEYBOARD", canvas.width / 2, 225);
+  context.fillStyle = "#b8bdd0";
+  context.font = "600 27px Manrope, sans-serif";
+  context.fillText(I18n.t("Potwierdzenie stabilnej techniki pisania bezwzrokowego"), canvas.width / 2, 278);
+  context.fillStyle = "#f5c96a";
+  context.font = "800 124px Space Grotesk, sans-serif";
+  context.fillText(String(profile.score), canvas.width / 2, 455);
+  context.fillStyle = "#f8f7ff";
+  context.font = "800 34px Space Grotesk, sans-serif";
+  context.fillText(I18n.t(profile.grade), canvas.width / 2, 510);
+  const positions = [190, 395, 600, 805, 1010];
+  profile.dimensions.forEach((item, index) => {
+    context.fillStyle = "#aeb4c8";
+    context.font = "700 17px Manrope, sans-serif";
+    context.fillText(I18n.t(item.label), positions[index], 625);
+    context.fillStyle = "#f8f7ff";
+    context.font = "800 30px Space Grotesk, sans-serif";
+    context.fillText(`${item.value}/100`, positions[index], 670);
+  });
+  context.fillStyle = "#8f96aa";
+  context.font = "600 18px Manrope, sans-serif";
+  context.fillText(new Intl.DateTimeFormat(I18n.locale, { dateStyle: "long" }).format(new Date()), canvas.width / 2, 760);
+  context.textAlign = "left";
+}
+
+function certificateBlob() {
+  return new Promise((resolve, reject) => document.getElementById("certificate-canvas").toBlob(blob => blob ? resolve(blob) : reject(new Error("Canvas export failed")), "image/png"));
+}
+
+async function downloadCertificate() {
+  const blob = await certificateBlob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "master-of-keyboard-certificate.png";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  showToast("Certyfikat został pobrany.");
+}
+
+async function shareCertificate() {
+  const blob = await certificateBlob();
+  const file = new File([blob], "master-of-keyboard-certificate.png", { type: "image/png" });
+  const data = { title: I18n.t("Mój raport Master of Keyboard"), text: I18n.t("Rozwijam technikę pisania bezwzrokowego w Master of Keyboard."), url: "https://margib.github.io/MasterOfKeyboard/" };
+  if (navigator.canShare?.({ files: [file] })) data.files = [file];
+  if (navigator.share) {
+    try { await navigator.share(data); return; } catch (error) { if (error?.name === "AbortError") return; }
+  }
+  await downloadCertificate();
+}
+
 function startAdaptiveTraining() {
   const analysis = Core.coachAnalysis(progress);
+  activeSpecialistPath = "";
   adaptivePractice = true;
   adaptivePracticeType = "adaptive";
   customPractice = false;
@@ -729,6 +984,7 @@ function startAdaptiveTraining() {
 
 function startReviewTraining() {
   const review = Core.reviewPlan(progress);
+  activeSpecialistPath = "";
   const keys = review.dueKeys.map(item => item.key);
   adaptivePractice = true;
   adaptivePracticeType = "review";
@@ -744,6 +1000,7 @@ function startReviewTraining() {
 
 function startConfusionTraining() {
   const confusions = Core.analyzeTechnique(progress.technique).confusions;
+  activeSpecialistPath = "";
   const focus = [...new Set(confusions.slice(0,4).flatMap(item => [item.expected, item.pressed]))];
   adaptivePractice = true;
   adaptivePracticeType = "confusion";
@@ -763,7 +1020,10 @@ function renderPractice() {
     review: ["Powtórka pamięci palców", `Powtórka rozłożona w czasie dla klawiszy: ${adaptiveFocusKeys.map(displayKey).join(" · ")}.`],
     confusion: ["Rozdzielanie mylonych par", `Naprzemienne ruchy pomagają odróżnić klawisze: ${adaptiveFocusKeys.map(displayKey).join(" · ")}.`]
   };
-  const lesson = customPractice
+  const specialist = specialistPaths.find(path => path.id === activeSpecialistPath);
+  const lesson = specialist
+    ? { title: specialist.title, subtitle: specialist.copy }
+    : customPractice
     ? { title: "Własny tekst", subtitle: "Pełny trening na Twoim materiale z analizą rytmu, reakcji, błędów i pracy palców." }
     : adaptivePractice
     ? { title: adaptiveTitles[adaptivePracticeType][0], subtitle: adaptiveTitles[adaptivePracticeType][1] }
@@ -1048,6 +1308,14 @@ function handleTyping(event, session, mode) {
     feedbackSound("wrong");
   }
   recordTechniqueInput(session, expected, event.key, correct, now);
+  session.trace ||= [];
+  session.trace.push({ expected, pressed: event.key, correct, reactionMs: session.lastReactionMs, intervalMs: session.intervals.at(-1) || 0 });
+  session.trace = session.trace.slice(-160);
+  if (!correct && focusMode === "immersive") {
+    document.body.classList.add("focus-rescue");
+    clearTimeout(handleTyping.rescueTimer);
+    handleTyping.rescueTimer = setTimeout(() => document.body.classList.remove("focus-rescue"), 1800);
+  }
   flashKey(event.code, correct);
   if (mode === "practice") {
     renderPractice();
@@ -1072,7 +1340,7 @@ function finishPractice() {
   if (!adaptivePractice && !customPractice && !progress.completed.includes(currentLesson)) progress.completed.push(currentLesson);
   recordSession(Core.makeSessionRecord({
     kind: "lesson",
-    label: customPractice ? "Własny tekst" : adaptivePractice ? `${adaptivePracticeType === "review" ? "Powtórka" : adaptivePracticeType === "confusion" ? "Mylone pary" : "Trener"}: ${adaptiveFocusKeys.map(displayKey).join(" · ")}` : `Lekcja: ${lessons[currentLesson].title}`,
+    label: activeSpecialistPath ? `Ścieżka: ${specialistPaths.find(path => path.id === activeSpecialistPath)?.title || activeSpecialistPath}` : customPractice ? "Własny tekst" : adaptivePractice ? `${adaptivePracticeType === "review" ? "Powtórka" : adaptivePracticeType === "confusion" ? "Mylone pary" : "Trener"}: ${adaptiveFocusKeys.map(displayKey).join(" · ")}` : `Lekcja: ${lessons[currentLesson].title}`,
     startedAt: new Date(practice.started).toISOString(),
     durationSeconds: seconds,
     typedChars: practice.attempts,
@@ -1082,7 +1350,8 @@ function finishPractice() {
     corrections: practice.corrections,
     accuracy: metrics.accuracy,
     wpm: metrics.wpm,
-    cpm: metrics.cpm
+    cpm: metrics.cpm,
+    trace: practice.trace
   }), seconds);
   saveProgress();
   setText("result-wpm", metrics.wpm);
@@ -1092,7 +1361,7 @@ function finishPractice() {
   setText("result-badge", customPractice ? "WŁASNY TEKST UKOŃCZONY" : adaptivePracticeType === "review" ? "POWTÓRKA UKOŃCZONA" : adaptivePracticeType === "confusion" ? "PARY ROZDZIELONE" : adaptivePractice ? "TRENING UKOŃCZONY" : "LEKCJA UKOŃCZONA");
   setText("result-title", progress.profile.audience === "adult" && customPractice ? "Tekst opanowany!" : audienceResult[0]);
   setText("result-copy", progress.profile.audience === "adult" && customPractice ? "Wynik i pełna analiza techniki zostały zapisane. Możesz poprawić ten tekst albo wkleić kolejny." : audienceResult[1]);
-  document.getElementById("next-lesson").textContent = customPractice ? "Wklej kolejny tekst" : adaptivePractice ? "Zobacz nową diagnozę" : "Następna lekcja";
+  document.getElementById("next-lesson").textContent = activeSpecialistPath ? "Zobacz Studio mistrzostwa" : customPractice ? "Wklej kolejny tekst" : adaptivePractice ? "Zobacz nową diagnozę" : "Następna lekcja";
   document.getElementById("result-modal").classList.add("open");
   document.getElementById("result-modal").setAttribute("aria-hidden", "false");
   buildLessonTrack();
@@ -1105,6 +1374,7 @@ function selectLesson(index) {
   adaptivePractice = false;
   adaptivePracticeType = "adaptive";
   customPractice = false;
+  activeSpecialistPath = "";
   adaptiveFocusKeys = [];
   currentLesson = index;
   practice = freshSession(lessons[index].text);
@@ -1134,6 +1404,7 @@ function startCustomTraining() {
   }
   localStorage.setItem("mok-custom-text", normalized);
   customPracticeText = normalized;
+  activeSpecialistPath = "";
   customPractice = true;
   adaptivePractice = false;
   adaptivePracticeType = "adaptive";
@@ -1199,7 +1470,8 @@ function finishSpeed() {
       corrections: speed.corrections,
       accuracy: metrics.accuracy,
       wpm: metrics.wpm,
-      cpm: metrics.cpm
+      cpm: metrics.cpm,
+      trace: speed.trace
     }), speedDuration);
   }
   saveProgress();
@@ -1743,6 +2015,7 @@ function renderProgress() {
   renderSessionHistory(sessions);
   renderProfile();
   renderTrainer();
+  renderStudio();
 }
 
 function renderChart(sessions) {
@@ -2120,6 +2393,7 @@ function switchView(name) {
   if (name === "speed") document.getElementById("speed-text").focus();
   if (name === "custom") document.getElementById("custom-text-input").focus();
   if (name === "trainer") renderTrainer();
+  if (name === "studio") renderStudio();
   if (name === "challenges") renderChallenges();
   if (name === "progress") renderProgress();
   renderMotivation(name === "practice" ? sessionMotivationState(practice) : "ready");
@@ -2190,6 +2464,49 @@ function bindEvents() {
   ["language-select", "profile-language", "onboarding-language"].forEach(id => document.getElementById(id).addEventListener("change", event => I18n.setLanguage(event.currentTarget.value)));
   ["profile-keyboard-layout", "onboarding-keyboard-layout"].forEach(id => document.getElementById(id).addEventListener("change", event => I18n.setLayout(event.currentTarget.value)));
   document.querySelectorAll(".nav-item").forEach(item => item.addEventListener("click", () => switchView(item.dataset.view)));
+  document.getElementById("focus-mode-toggle").addEventListener("click", cycleFocusMode);
+  document.querySelector(".studio-tabs").addEventListener("click", event => {
+    const button = event.target.closest("[data-studio-tab]");
+    if (button) switchStudioTab(button.dataset.studioTab);
+  });
+  document.querySelector(".studio-hero-actions").addEventListener("click", event => {
+    const button = event.target.closest("[data-studio-tab-target]");
+    if (button) switchStudioTab(button.dataset.studioTabTarget);
+  });
+  document.getElementById("studio-mastery-grid").addEventListener("click", event => {
+    const button = event.target.closest("[data-studio-key]");
+    if (!button) return;
+    selectedStudioKey = button.dataset.studioKey;
+    renderStudio();
+  });
+  document.getElementById("studio-train-key").addEventListener("click", () => startKeyMasteryTraining());
+  document.getElementById("studio-start-recommendation").addEventListener("click", () => startKeyMasteryTraining(studioProfile().keyAnalysis.weakKeys[0]?.key || "f"));
+  document.getElementById("studio-start-repair").addEventListener("click", startStudioRepair);
+  document.getElementById("studio-replay-play").addEventListener("click", playStudioReplay);
+  document.getElementById("studio-replay-timeline").addEventListener("click", event => {
+    const button = event.target.closest("[data-replay-index]");
+    if (!button) return;
+    const moment = latestReplay().replay.moments[Number(button.dataset.replayIndex)];
+    if (moment) setText("studio-replay-detail", replayMomentCopy(moment));
+  });
+  document.getElementById("specialist-paths").addEventListener("click", event => {
+    const button = event.target.closest("[data-specialist-path]");
+    if (button) startSpecialistPath(button.dataset.specialistPath);
+  });
+  document.getElementById("focus-options").addEventListener("click", event => {
+    const button = event.target.closest("[data-focus-choice]");
+    if (!button) return;
+    applyFocusMode(button.dataset.focusChoice);
+    showToast("Tryb skupienia został zapisany.");
+  });
+  document.getElementById("personality-options").addEventListener("click", event => {
+    const button = event.target.closest("[data-personality]");
+    if (!button) return;
+    applyPersonality(button.dataset.personality);
+    showToast("Atmosfera treningu została zmieniona.");
+  });
+  document.getElementById("download-certificate").addEventListener("click", downloadCertificate);
+  document.getElementById("share-certificate").addEventListener("click", shareCertificate);
   document.getElementById("challenges-view").addEventListener("click", event => {
     const button = event.target.closest("[data-claim-reward]");
     if (!button) return;
@@ -2371,7 +2688,12 @@ function bindEvents() {
   });
   document.getElementById("next-lesson").addEventListener("click", () => {
     closeModal();
-    if (customPractice) {
+    if (activeSpecialistPath) {
+      activeSpecialistPath = "";
+      adaptivePractice = false;
+      switchView("studio");
+      switchStudioTab("analysis");
+    } else if (customPractice) {
       customPractice = false;
       switchView("custom");
     } else if (adaptivePractice) {

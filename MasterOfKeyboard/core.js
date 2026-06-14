@@ -5,7 +5,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const DATA_VERSION = 7;
+  const DATA_VERSION = 8;
   const MAX_RHYTHM_INTERVALS = 240;
   const REVIEW_INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
   const FINGER_DEFINITIONS = [
@@ -169,6 +169,14 @@
       : attempts ? clamp(Math.round(correctChars / attempts * 100), 0, 100) : 0;
     const typingKind = kind === "lesson" || kind === "speed-test";
 
+    const trace = Array.isArray(session.trace) ? session.trace.slice(-160).map(event => ({
+      expected: String(event && event.expected || "").slice(0, 1),
+      pressed: String(event && event.pressed || "").slice(0, 1),
+      correct: event && event.correct !== false,
+      reactionMs: Math.max(0, number(event && event.reactionMs, 0)),
+      intervalMs: Math.max(0, number(event && event.intervalMs, 0))
+    })) : [];
+
     return {
       id: session.id || `legacy-${endedAt || "session"}-${index}`,
       kind,
@@ -185,7 +193,8 @@
       wpm: typingKind && Number.isFinite(Number(session.wpm)) ? Math.max(0, Math.round(Number(session.wpm))) : null,
       cpm: typingKind && Number.isFinite(Number(session.cpm)) ? Math.max(0, Math.round(Number(session.cpm))) : null,
       score: kind === "game" ? number(session.score, 0) : null,
-      level: kind === "game" ? number(session.level, 0) : null
+      level: kind === "game" ? number(session.level, 0) : null,
+      trace
     };
   }
 
@@ -273,7 +282,8 @@
       wpm: options.wpm,
       cpm: options.cpm,
       score: options.score,
-      level: options.level
+      level: options.level,
+      trace: options.trace
     });
   }
 

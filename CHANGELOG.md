@@ -6,6 +6,24 @@ All notable changes to Master of Keyboard are documented here. The project uses
 Tutaj dokumentowane są najważniejsze zmiany w Master of Keyboard. Projekt
 korzysta z [wersjonowania semantycznego](https://semver.org/lang/pl/).
 
+## [2.2.0] - 2026-06-14
+
+### English
+
+- Added Mastery Studio with an interactive skill map, error replay, specialist
+  training paths, focus modes, interface personalities and a shareable mastery
+  report.
+- Added a short, locally stored movement trace to completed typing sessions.
+- Expanded the guided tour and technique tutorial with the new learning tools.
+
+### Polski
+
+- Dodano Studio mistrzostwa z interaktywną mapą umiejętności, powtórką błędu,
+  ścieżkami specjalistycznymi, trybami skupienia, charakterami interfejsu oraz
+  udostępnianym raportem mistrzostwa.
+- Ukończone sesje zapisują teraz krótką, przechowywaną lokalnie oś ruchów.
+- Rozszerzono oprowadzanie i samouczek techniki o nowe narzędzia nauki.
+
 ## [2.1.1] - 2026-06-14
 
 ### English
