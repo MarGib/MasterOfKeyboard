@@ -1156,6 +1156,113 @@ body[data-theme="neon"] .technique-show-card { border-color: rgba(45,239,255,.42
   .technique-slide-copy h2 { font-size: 34px; }
   .technique-slide-visual { min-height: 300px; }
 }
+
+/* Tablet lesson cockpit: keep the complete learning loop visible on iPad-sized screens. */
+@media (min-width: 561px) and (max-width: 1100px) {
+  .app-shell { display: block; }
+  .sidebar { padding-top: 20px; padding-bottom: 18px; overflow-y: auto; transform: translateX(-100%); transition: .25s; box-shadow: var(--shadow); }
+  .sidebar.open { transform: none; }
+  .main-content { padding: 0 16px 34px; }
+  .topbar { min-height: 58px; gap: 10px; }
+  .topbar .eyebrow { display: none; }
+  .welcome h1 { font-size: 16px; }
+  .mobile-menu { display: grid; gap: 3px; width: 34px; padding: 8px; border: 1px solid var(--line); border-radius: 9px; background: transparent; }
+  .mobile-menu span { height: 1px; background: var(--text); }
+  .top-actions { gap: 6px; }
+  .streak-pill, .spark-pill { padding: 7px 9px; }
+  .streak-pill span:last-child, .spark-pill span:last-child { display: none; }
+  .motivation-banner,
+  body[data-audience="child-young"] .motivation-banner,
+  body[data-audience="child-older"] .motivation-banner {
+    grid-template-columns: 36px minmax(0,1fr);
+    min-height: 44px;
+    margin-top: 6px;
+    padding: 5px 8px;
+    border-radius: 13px;
+  }
+  .companion-face,
+  body[data-audience="child-young"] .companion-face,
+  body[data-audience="child-older"] .companion-face { width: 32px; height: 32px; border-radius: 10px; font-size: 17px; }
+  .motivation-banner p, .motivation-sparks { display: none; }
+  .motivation-banner span { font-size: 9px; }
+  .motivation-banner strong { font-size: 11px; }
+
+  #practice-view.active { display: flex; flex-direction: column; gap: 6px; padding-top: 7px; }
+  #practice-view > * { min-width: 0; margin-top: 0; margin-bottom: 0; }
+  #practice-view .section-heading { order: 1; min-height: 28px; margin: 0; }
+  #practice-view .section-heading h2 { font-size: 23px; }
+  #practice-view .section-heading p { display: none; }
+  #practice-view .section-heading .eyebrow { margin-bottom: 2px; font-size: 10px; }
+  #practice-view .lesson-track { order: 2; gap: 5px; padding: 0 0 3px; }
+  #practice-view .lesson-node { gap: 5px; }
+  #practice-view .lesson-node:not(.active) small { display: none; }
+  #practice-view .lesson-node:not(:last-child)::after { width: 14px; }
+  #practice-view .lesson-node span { width: 25px; height: 25px; font-size: 10px; }
+  #practice-view .lesson-node small { font-size: 10px; }
+
+  #practice-view .smart-coach-strip { order: 3; grid-template-columns: 32px minmax(0,1fr) auto; margin: 0; padding: 5px 8px; border-radius: 12px; }
+  #practice-view .smart-coach-pulse { width: 30px; height: 30px; border-radius: 9px; }
+  #practice-view .smart-coach-copy { gap: 1px; }
+  #practice-view .smart-coach-copy > span,
+  #practice-view .smart-coach-goal span { font-size: 10px; }
+  #practice-view .smart-coach-copy strong,
+  #practice-view .smart-coach-goal strong { font-size: 12px; }
+  #practice-view .smart-coach-copy p { display: none; }
+
+  #practice-view .stats-row { order: 4; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; margin: 0; }
+  #practice-view .stat-card { min-height: 58px; padding: 8px 10px; border-radius: 12px; }
+  #practice-view .stat-label, #practice-view .stat-card strong small { font-size: 10px; }
+  #practice-view .stat-card strong { margin-top: 4px; font-size: 20px; }
+  #practice-view .mini-bars, #practice-view .mini-ring, #practice-view .stat-mark { display: none; }
+
+  #practice-view .typing-card { order: 5; border-radius: 14px; }
+  #practice-view .typing-card-head { padding: 6px 10px; font-size: 10px; }
+  #practice-view .typing-text { min-height: 104px; padding: 11px 15px; font-size: 20px; line-height: 1.55; }
+  #practice-view .next-key-hint { padding: 6px; font-size: 11px; }
+  #practice-view .next-key-hint kbd { min-width: 28px; height: 25px; font-size: 12px; }
+
+  #practice-view .keyboard-wrap { order: 6; margin: 0; padding: 8px 8px 9px; border-radius: 14px; }
+  #practice-view .keyboard-top { margin-bottom: 5px; }
+  #practice-view .keyboard-top .eyebrow { margin-bottom: 2px; font-size: 9px; }
+  #practice-view .keyboard-top h3 { font-size: 14px; }
+  #practice-view .key-press-label { font-size: 10px; }
+  #practice-view .keyboard { --key-height: 29px; min-width: 650px; max-width: 760px; gap: 3px; }
+  #practice-view .key-row { gap: 3px; }
+  #practice-view .key { min-width: 34px; padding: 0 5px; border-radius: 7px; font-size: 10px; }
+  #practice-view .key.expected .key-label { font-size: 12px; }
+  #practice-view .key-space { width: 250px; }
+  #practice-view .key-tab { width: 54px; }
+  #practice-view .key-caps { width: 63px; }
+  #practice-view .key-shift { width: 80px; }
+  #practice-view .key-enter { width: 68px; }
+  #practice-view .key-backspace { width: 70px; }
+
+  #practice-view .coach-grid { order: 7; gap: 0; margin: 0; }
+  #practice-view .coach-card { min-height: 112px; padding: 8px 12px; border-radius: 14px; }
+  #practice-view .coach-card .card-title,
+  #practice-view .coach-tip,
+  #practice-view .lesson-theory-card { display: none; }
+  #practice-view .hands { height: 92px; margin: -7px 0 -9px; transform: scale(.62); transform-origin: center; }
+  #practice-view .hands[data-movement]::before,
+  #practice-view .hands[data-movement]::after,
+  #practice-view .hand span { font-size: 10px; }
+}
+
+@media (min-width: 821px) and (max-width: 1100px) and (max-height: 850px) {
+  #practice-view .lesson-node small { display: none; }
+  #practice-view .lesson-node:not(:last-child)::after { width: 9px; }
+  #practice-view .typing-text { min-height: 88px; padding-top: 8px; padding-bottom: 8px; font-size: 18px; }
+  #practice-view .keyboard { --key-height: 28px; min-width: 760px; max-width: 880px; }
+  #practice-view .key { min-width: 38px; font-size: 11px; }
+  #practice-view .key-space { width: 290px; }
+  #practice-view .key-tab { width: 61px; }
+  #practice-view .key-caps { width: 71px; }
+  #practice-view .key-shift { width: 91px; }
+  #practice-view .key-enter { width: 77px; }
+  #practice-view .key-backspace { width: 79px; }
+  #practice-view .keyboard-wrap { padding-top: 6px; padding-bottom: 7px; }
+}
+
 @media (max-width: 560px) {
   .topbar { min-height: 82px; }.top-actions .profile, .streak-pill { display: none; }
   .language-picker select { max-width: 54px; }
