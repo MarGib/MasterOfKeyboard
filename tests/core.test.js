@@ -42,13 +42,15 @@ test("migrates legacy progress without losing lessons or sessions", () => {
     totalChars: 400,
     dailySeconds: 120
   }, new Date(2026, 5, 13, 12));
-  assert.equal(migrated.version, 5);
+  assert.equal(migrated.version, 6);
   assert.deepEqual(migrated.completed, [0, 1]);
   assert.equal(migrated.sessions[0].kind, "game");
   assert.equal(migrated.sessions[0].wpm, null);
   assert.equal(migrated.totalCorrectChars, 400);
   assert.equal(migrated.activityDays["2026-06-13"], 120);
   assert.equal(migrated.profile.audience, "adult");
+  assert.equal(migrated.profile.language, "");
+  assert.equal(migrated.profile.keyboardLayout, "");
   assert.deepEqual(migrated.claimedRewards, []);
   assert.equal(migrated.bonusSparks, 0);
   assert.deepEqual(migrated.technique.rhythmIntervals, []);

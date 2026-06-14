@@ -5,7 +5,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const DATA_VERSION = 5;
+  const DATA_VERSION = 6;
   const MAX_RHYTHM_INTERVALS = 240;
   const FINGER_DEFINITIONS = [
     { id: "left-pinky", label: "Lewy mały", hand: "left", keys: "`1qaz" },
@@ -22,6 +22,8 @@
     platform: "",
     goal: "",
     audience: "adult",
+    language: "",
+    keyboardLayout: "",
     dailyGoalMinutes: 10,
     configured: false
   };

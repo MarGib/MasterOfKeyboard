@@ -1,4 +1,5 @@
 const Core = window.MOKCore;
+const I18n = window.MOKI18n;
 
 const lessons = [
   { title: "Rząd podstawowy", subtitle: "Zacznij spokojnie. Palce wracają na klawisze bazowe.", label: "ASDF JKL", text: "asdf jkl; asdf jkl; sad fall ask dad; flask salad; jak las; sad jak las" },
@@ -100,13 +101,7 @@ const speedTexts = [
   "Kiedy wzrok pozostaje na ekranie, łatwiej zauważyć błąd i zachować tok myślenia. To właśnie dlatego pisanie bezwzrokowe daje tak dużo swobody."
 ];
 
-const rows = [
-  [["`","Backquote"],["1","Digit1"],["2","Digit2"],["3","Digit3"],["4","Digit4"],["5","Digit5"],["6","Digit6"],["7","Digit7"],["8","Digit8"],["9","Digit9"],["0","Digit0"],["-","Minus"],["=","Equal"],["Backspace","Backspace","key-backspace"]],
-  [["Tab","Tab","key-tab"],["Q","KeyQ"],["W","KeyW"],["E","KeyE"],["R","KeyR"],["T","KeyT"],["Y","KeyY"],["U","KeyU"],["I","KeyI"],["O","KeyO"],["P","KeyP"],["[","BracketLeft"],["]","BracketRight"],["\\","Backslash"]],
-  [["Caps","CapsLock","key-caps"],["A","KeyA","home"],["S","KeyS"],["D","KeyD"],["F","KeyF","home"],["G","KeyG"],["H","KeyH"],["J","KeyJ","home"],["K","KeyK"],["L","KeyL"],[";","Semicolon"],["'","Quote"],["Enter","Enter","key-enter"]],
-  [["Shift","ShiftLeft","key-shift"],["Z","KeyZ"],["X","KeyX"],["C","KeyC"],["V","KeyV"],["B","KeyB"],["N","KeyN"],["M","KeyM"],[",","Comma"],[".","Period"],["/","Slash"],["Shift","ShiftRight","key-shift"]],
-  [["Spacja","Space","key-space"]]
-];
+const rows = I18n.keyboardRows();
 
 const fingerGroups = [
   { name: "Lewy mały", color: "#ff7a68", keys: "`1qaz" },
@@ -121,8 +116,37 @@ const fingerGroups = [
 
 const keyToCode = {
   " ": "Space", ";": "Semicolon", "'": "Quote", ",": "Comma", ".": "Period", "/": "Slash",
-  "[": "BracketLeft", "]": "BracketRight", "\\": "Backslash", "-": "Minus", "=": "Equal", "`": "Backquote"
+  "[": "BracketLeft", "]": "BracketRight", "\\": "Backslash", "-": "Minus", "=": "Equal", "`": "Backquote",
+  ...I18n.charMap()
 };
+const canonicalByCode = Object.fromEntries([
+  ...[..."qwertyuiopasdfghjklzxcvbnm"].map(char => [`Key${char.toUpperCase()}`, char]),
+  ["Semicolon", ";"], ["Quote", "'"], ["Comma", ","], ["Period", "."], ["Slash", "/"], ["Space", " "]
+]);
+const displayByCode = Object.fromEntries(rows.flat().map(([label, code]) => [code, [...label].length === 1 ? label.toLowerCase() : code === "Space" ? " " : ""]));
+const visibleLabelByCode = Object.fromEntries(rows.flat().map(([label, code]) => [code, label]));
+
+function labelsForCodes(codes, separator = " ") {
+  return codes.map(code => visibleLabelByCode[code] || "").filter(Boolean).join(separator);
+}
+
+function canonicalChar(char) {
+  return canonicalByCode[I18n.codeForChar(char)] || String(char || "").toLowerCase();
+}
+
+function displayKey(char) {
+  const code = /^Key[A-Z]$/.test(char) ? char : `Key${String(char || "").toUpperCase()}`;
+  return (displayByCode[code] || String(char || "")).toUpperCase();
+}
+
+function localizePhysicalText(text) {
+  return [...String(text || "")].map(char => {
+    const code = /[a-z]/i.test(char) ? `Key${char.toUpperCase()}` : keyToCode[char];
+    const display = displayByCode[code];
+    if (!display) return char;
+    return char === char.toUpperCase() && char !== char.toLowerCase() ? display.toUpperCase() : display;
+  }).join("");
+}
 
 const goalDetails = {
   start: { title: "Pewność na całej klawiaturze", guidance: "Najpierw utrwal pozycję bazową i dokładne ruchy pojedynczych palców." },
@@ -187,6 +211,128 @@ const audienceProfiles = {
   }
 };
 
+I18n.localizeData([
+  lessons, tutorialStages, tutorialTips, tutorialTheory, lessonTheory, interfaceTourSteps, techniqueSlides,
+  speedTexts, fingerGroups, goalDetails, platformDetails, customTextSamples, customTrainingTheory, audienceProfiles
+]);
+
+const localizedFingerNames = {
+  pl: ["Lewy mały", "Lewy serdeczny", "Lewy środkowy", "Palce wskazujące", "Prawy środkowy", "Prawy serdeczny", "Prawy mały", "Kciuki"],
+  en: ["Left pinky", "Left ring finger", "Left middle finger", "Index fingers", "Right middle finger", "Right ring finger", "Right pinky", "Thumbs"],
+  de: ["Linker kleiner Finger", "Linker Ringfinger", "Linker Mittelfinger", "Zeigefinger", "Rechter Mittelfinger", "Rechter Ringfinger", "Rechter kleiner Finger", "Daumen"],
+  fr: ["Auriculaire gauche", "Annulaire gauche", "Majeur gauche", "Index", "Majeur droit", "Annulaire droit", "Auriculaire droit", "Pouces"],
+  es: ["Meñique izquierdo", "Anular izquierdo", "Dedo medio izquierdo", "Índices", "Dedo medio derecho", "Anular derecho", "Meñique derecho", "Pulgares"],
+  it: ["Mignolo sinistro", "Anulare sinistro", "Medio sinistro", "Indici", "Medio destro", "Anulare destro", "Mignolo destro", "Pollici"]
+};
+I18n.protect(localizedFingerNames);
+
+const runtimeCopy = {
+  pl: { of: "z", minutes: "minut", lesson: "lekcja", lessons: "lekcji", session: "sesja", sessions: "sesji", completed: (done, total) => `Masz ukończone ${done} z ${total} lekcji.`, firstLesson: "Ukończ pierwszą lekcję, aby zobaczyć swój rozwój." },
+  en: { of: "of", minutes: "minutes", lesson: "lesson", lessons: "lessons", session: "session", sessions: "sessions", completed: (done, total) => `You have completed ${done} of ${total} lessons.`, firstLesson: "Complete the first lesson to see your progress." },
+  de: { of: "von", minutes: "Minuten", lesson: "Lektion", lessons: "Lektionen", session: "Sitzung", sessions: "Sitzungen", completed: (done, total) => `Du hast ${done} von ${total} Lektionen abgeschlossen.`, firstLesson: "Schließe die erste Lektion ab, um deinen Fortschritt zu sehen." },
+  fr: { of: "sur", minutes: "minutes", lesson: "leçon", lessons: "leçons", session: "session", sessions: "sessions", completed: (done, total) => `Vous avez terminé ${done} leçons sur ${total}.`, firstLesson: "Terminez la première leçon pour voir votre progression." },
+  es: { of: "de", minutes: "minutos", lesson: "lección", lessons: "lecciones", session: "sesión", sessions: "sesiones", completed: (done, total) => `Has completado ${done} de ${total} lecciones.`, firstLesson: "Completa la primera lección para ver tu progreso." },
+  it: { of: "di", minutes: "minuti", lesson: "lezione", lessons: "lezioni", session: "sessione", sessions: "sessioni", completed: (done, total) => `Hai completato ${done} lezioni su ${total}.`, firstLesson: "Completa la prima lezione per vedere i tuoi progressi." }
+}[I18n.language];
+I18n.protect(runtimeCopy);
+(localizedFingerNames[I18n.language] || localizedFingerNames.en).forEach((name, index) => { fingerGroups[index].name = name; });
+
+function localizedFingerNameById(id) {
+  const idToIndex = { "left-pinky": 0, "left-ring": 1, "left-middle": 2, "left-index": 3, "right-index": 3, "right-middle": 4, "right-ring": 5, "right-pinky": 6, thumbs: 7 };
+  return fingerGroups[idToIndex[id]]?.name || id;
+}
+
+const specialCharacterContent = {
+  pl: { title: "Polskie znaki", subtitle: "Trenuj znaki diakrytyczne oraz rytm całych zdań.", label: "ĄĆĘŁŃ", text: "Zażółć gęślą jaźń. Późną jesienią liście wirują nad łąką." },
+  en: { title: "Punctuation and symbols", subtitle: "Practise punctuation, apostrophes and the rhythm of complete sentences.", label: "SYMBOLS", text: "It's easier to write clearly when every comma, quote and apostrophe feels natural." },
+  de: { title: "Deutsche Sonderzeichen", subtitle: "Trainiere Umlaute, ß und den Rhythmus ganzer Sätze.", label: "ÄÖÜẞ", text: "Fünf große Vögel fliegen über die grünen Hügel. Grüße aus Köln und München." },
+  fr: { title: "Accents français", subtitle: "Entraînez les accents, la cédille et le rythme de phrases complètes.", label: "ÀÉÈÇÙ", text: "L'été, Élodie écrit près de la fenêtre. Le garçon prépare déjà un délicieux café." },
+  es: { title: "Acentos y eñe", subtitle: "Practica las tildes, la eñe y el ritmo de frases completas.", label: "ÁÉÍÑÓ", text: "El rápido pingüino sueña con viajar mañana. La canción continúa después del café." },
+  it: { title: "Accenti italiani", subtitle: "Allenati con gli accenti e il ritmo delle frasi complete.", label: "ÀÈÉÌÒÙ", text: "Perché scrivere così è più facile? È già tutto pronto per un caffè." }
+};
+I18n.protect(specialCharacterContent);
+Object.assign(lessons[6], specialCharacterContent[I18n.language] || specialCharacterContent.en);
+
+const localizedPlatformDetails = {
+  pl: {
+    windows: "Windows: polskie znaki wpisuj prawym Alt (AltGr) wraz z literą.",
+    macos: "macOS: polskie znaki wpisuj klawiszem Option wraz z odpowiednim skrótem.",
+    linux: "Linux: polskie znaki najczęściej wpisuj prawym Alt (AltGr) wraz z literą."
+  },
+  en: {
+    windows: "Windows: use Shift and AltGr for the secondary symbols shown on your keyboard.",
+    macos: "macOS: use Shift and Option for capital letters and additional symbols.",
+    linux: "Linux: use Shift and AltGr for additional symbols configured in your keyboard layout."
+  },
+  de: {
+    windows: "Windows: Ä, Ö, Ü and ß are available directly on the German QWERTZ layout; use AltGr for additional symbols.",
+    macos: "macOS: Ä, Ö, Ü and ß are available directly on the German layout; Option provides additional symbols.",
+    linux: "Linux: Ä, Ö, Ü and ß are available directly on the German QWERTZ layout; AltGr provides additional symbols."
+  },
+  fr: {
+    windows: "Windows : les accents sont disponibles directement sur AZERTY ; utilisez AltGr pour les symboles supplémentaires.",
+    macos: "macOS : les accents et les symboles sont disponibles avec Maj et Option sur le clavier français.",
+    linux: "Linux : les accents sont disponibles directement sur AZERTY ; AltGr donne accès aux symboles supplémentaires."
+  },
+  es: {
+    windows: "Windows: la Ñ y los acentos están disponibles directamente en el teclado español; AltGr añade más símbolos.",
+    macos: "macOS: usa Mayús y Option para mayúsculas, acentos y símbolos adicionales.",
+    linux: "Linux: la Ñ y los acentos están disponibles directamente; AltGr añade más símbolos."
+  },
+  it: {
+    windows: "Windows: le lettere accentate sono disponibili direttamente sulla tastiera italiana; AltGr aggiunge altri simboli.",
+    macos: "macOS: usa Maiusc e Option per maiuscole, accenti e simboli aggiuntivi.",
+    linux: "Linux: le lettere accentate sono disponibili direttamente; AltGr aggiunge altri simboli."
+  }
+};
+I18n.protect(localizedPlatformDetails);
+Object.assign(platformDetails, localizedPlatformDetails[I18n.language] || localizedPlatformDetails.en);
+
+function localizedDrill(codes) {
+  const labels = new Map(rows.flat().map(([label, code]) => [code, [...label].length === 1 ? label.toLowerCase() : ""]));
+  return codes.map(code => labels.get(code) || "").filter(Boolean).join(" ");
+}
+
+function adaptRowReferences(value, seen = new Set()) {
+  if (!value || typeof value !== "object" || seen.has(value)) return;
+  seen.add(value);
+  const references = {
+    "ASDF": labelsForCodes(["KeyA","KeyS","KeyD","KeyF"], ""),
+    "JKL;": labelsForCodes(["KeyJ","KeyK","KeyL","Semicolon"], ""),
+    "QWERTY": labelsForCodes(["KeyQ","KeyW","KeyE","KeyR","KeyT","KeyY"], ""),
+    "ZXCVBNM": labelsForCodes(["KeyZ","KeyX","KeyC","KeyV","KeyB","KeyN","KeyM"], ""),
+    "Z–M": `${visibleLabelByCode.KeyZ}–${visibleLabelByCode.KeyM}`
+  };
+  Object.keys(value).forEach(key => {
+    if (typeof value[key] === "string") {
+      Object.entries(references).forEach(([source, target]) => { value[key] = value[key].split(source).join(target); });
+    } else adaptRowReferences(value[key], seen);
+  });
+}
+
+const tutorialDrillCodes = [
+  ["KeyF","KeyJ","KeyD","KeyK","KeyS","KeyL","KeyA","Semicolon","KeyF","KeyJ"],
+  ["KeyA","KeyA","KeyQ","KeyA","KeyZ","KeyA","KeyA","KeyQ","KeyZ","KeyA"],
+  ["KeyS","KeyW","KeyS","KeyX","KeyS","KeyS","KeyW","KeyX","KeyS","KeyW"],
+  ["KeyD","KeyE","KeyD","KeyC","KeyD","KeyE","KeyC","KeyD","KeyD","KeyE"],
+  ["KeyF","KeyR","KeyF","KeyV","KeyF","KeyG","KeyT","KeyB","KeyG","KeyF"],
+  ["KeyJ","KeyU","KeyJ","KeyM","KeyJ","KeyH","KeyY","KeyN","KeyH","KeyJ"],
+  ["KeyK","KeyI","KeyK","Comma","KeyL","KeyO","KeyL","Period","Semicolon","KeyP","Semicolon","Slash"],
+  ["KeyF","KeyR","KeyJ","KeyU","KeyD","KeyE","KeyK","KeyI","KeyS","KeyW","KeyL","KeyO","KeyA","KeyQ","Semicolon","KeyP"],
+  ["KeyA","KeyZ","KeyS","KeyX","KeyD","KeyC","KeyF","KeyV","KeyJ","KeyM","KeyK","Comma","KeyL","Period","Semicolon","Slash"],
+  ["KeyF","KeyR","KeyF","KeyV","KeyF","KeyT","KeyF","KeyB","KeyJ","KeyU","KeyJ","KeyM","KeyJ","KeyY","KeyJ","KeyN"]
+];
+tutorialDrillCodes.forEach((codes, index) => { tutorialStages[index].text = localizedDrill(codes); });
+lessons[0].text = `${localizedDrill(["KeyA","KeyS","KeyD","KeyF","KeyJ","KeyK","KeyL","Semicolon"])} · ${localizedDrill(["KeyF","KeyJ","KeyD","KeyK","KeyS","KeyL","KeyA","Semicolon"])}`;
+lessons[1].text = localizedDrill(["KeyA","KeyS","KeyD","KeyF","KeyF","KeyD","KeyS","KeyA","KeyD","KeyA","KeyS","KeyF"]);
+lessons[2].text = localizedDrill(["KeyJ","KeyK","KeyL","Semicolon","Semicolon","KeyL","KeyK","KeyJ","KeyK","KeyJ","KeyL"]);
+lessons[3].text = localizedDrill(["KeyQ","KeyW","KeyE","KeyR","KeyT","KeyY","KeyU","KeyI","KeyO","KeyP","KeyR","KeyT","KeyY"]);
+lessons[4].text = localizedDrill(["KeyZ","KeyX","KeyC","KeyV","KeyB","KeyN","KeyM","KeyZ","KeyV","KeyN","KeyM"]);
+lessons[0].label = `${labelsForCodes(["KeyA","KeyS","KeyD","KeyF"], "")} ${labelsForCodes(["KeyJ","KeyK","KeyL","Semicolon"], "")}`;
+lessons[3].label = labelsForCodes(["KeyQ","KeyW","KeyE","KeyR","KeyT","KeyY"], "");
+lessons[4].label = labelsForCodes(["KeyZ","KeyX","KeyC","KeyV","KeyB"], "");
+adaptRowReferences([lessons, tutorialStages, tutorialTips, tutorialTheory, lessonTheory, techniqueSlides]);
+
 let progress = loadProgress();
 let activeView = "practice";
 let currentLesson = Math.min(progress.completed.length, lessons.length - 1);
@@ -242,6 +388,8 @@ function freshTutorialSession(text) {
 }
 
 function init() {
+  I18n.startDomObserver();
+  initializeLocalizationControls();
   applyTheme(activeTheme);
   applyAudienceMode();
   updateSoundControl();
@@ -275,7 +423,7 @@ function init() {
 function buildKeyboards() {
   document.querySelectorAll("[data-keyboard]").forEach(board => {
     board.innerHTML = rows.map(row => `<div class="key-row">${row.map(([label, code, cls = ""]) => {
-      const color = fingerFor(label.length === 1 ? label.toLowerCase() : label === "Spacja" ? " " : "").color;
+      const color = fingerFor(label.length === 1 ? label.toLowerCase() : code === "Space" ? " " : "").color;
       return `<span class="key ${cls}" data-code="${code}" data-color="${color}" style="--key-color:${color}"><span class="key-label">${label}</span></span>`;
     }).join("")}</div>`).join("");
   });
@@ -289,9 +437,32 @@ function buildLessonTrack() {
 }
 
 function buildLegend() {
-  document.getElementById("finger-legend").innerHTML = fingerGroups.slice(0, 4).map(group =>
-    `<div class="legend-row"><span><i style="background:${group.color}"></i><b>${group.name}</b></span><span>${group.keys.toUpperCase()}</span></div>`
+  document.getElementById("finger-legend").innerHTML = fingerGroups.slice(0, 4).map((group, index) =>
+    `<div class="legend-row"><span><i style="background:${group.color}"></i><b>${group.name}</b></span><span>${index === 3 ? I18n.fingerKeys(3) + I18n.fingerKeys(4) : I18n.fingerKeys(index)}</span></div>`
   ).join("");
+}
+
+function initializeLocalizationControls() {
+  ["language-select", "profile-language", "onboarding-language"].forEach(id => {
+    const select = document.getElementById(id);
+    if (select) select.value = I18n.language;
+  });
+  ["profile-keyboard-layout", "onboarding-keyboard-layout"].forEach(id => {
+    const select = document.getElementById(id);
+    if (select) select.value = I18n.layout;
+  });
+  const homeCodes = ["KeyA","KeyS","KeyD","KeyF","KeyJ","KeyK","KeyL","Semicolon"];
+  document.querySelectorAll(".home-keys").forEach(container => {
+    container.querySelectorAll("kbd").forEach((key, index) => { key.textContent = visibleLabelByCode[homeCodes[index]] || key.textContent; });
+  });
+  const suggestion = document.getElementById("language-suggestion");
+  setText("daily-of-label", runtimeCopy.of);
+  setText("daily-minute-label", runtimeCopy.minutes);
+  if (!I18n.hadSavedLanguage) {
+    suggestion.hidden = false;
+    setText("language-suggestion-copy", `${I18n.t("Automatycznie wybraliśmy język na podstawie ustawień przeglądarki.")} ${I18n.languages[I18n.language].flag} ${I18n.languages[I18n.language].label}`);
+    setTimeout(() => { suggestion.hidden = true; }, 7000);
+  }
 }
 
 function textMarkup(session) {
@@ -401,7 +572,7 @@ function renderLiveCoach() {
   const rhythm = Core.rhythmAnalysis(practice.intervals);
   const strip = document.getElementById("smart-coach-strip");
   let state = analysis.stage;
-  let title = adaptivePractice ? `Ćwiczymy ${adaptiveFocusKeys.map(key => key.toUpperCase()).join(" · ")}` : analysis.title;
+  let title = adaptivePractice ? `Ćwiczymy ${adaptiveFocusKeys.map(displayKey).join(" · ")}` : analysis.title;
   let copy = practice.attempts < 6
     ? "Pisz lekko i spokojnie. Po kilku znakach trener dopasuje wskazówkę do tej sesji."
     : "Rytm jest dobry. Pozwól każdemu palcowi wracać na pozycję bazową.";
@@ -455,18 +626,18 @@ function renderTrainer() {
   setText("trainer-accuracy-trend", analysis.sessionCount ? trendCopy(analysis.accuracyDelta, " pp") : "Pierwsza diagnoza w trakcie");
   setText("trainer-wpm", analysis.recentWpm ? `${analysis.recentWpm} WPM` : "—");
   setText("trainer-wpm-trend", analysis.recentWpm ? trendCopy(analysis.wpmDelta, " WPM") : "Wykonaj pełną lekcję lub test");
-  setText("trainer-attempts", analysis.totalAttempts.toLocaleString("pl-PL"));
+  setText("trainer-attempts", analysis.totalAttempts.toLocaleString(I18n.locale));
   setText("trainer-key-note", analysis.weakKeys.length ? "Najpierw poprawność, potem szybkość" : "Potrzebuję kilku prób");
   setText("trainer-advice-title", analysis.title);
   setText("trainer-advice-copy", analysis.message);
-  document.getElementById("trainer-focus-keys").innerHTML = analysis.focusKeys.map(key => `<kbd>${key.toUpperCase()}</kbd>`).join("");
+  document.getElementById("trainer-focus-keys").innerHTML = analysis.focusKeys.map(key => `<kbd>${displayKey(key)}</kbd>`).join("");
   document.getElementById("trainer-advice-list").innerHTML = advice[analysis.stage].map(item => `<li>${item}</li>`).join("");
   document.getElementById("trainer-key-grid").innerHTML = analysis.weakKeys.length
-    ? analysis.weakKeys.map(item => `<div data-status="${item.status}"><kbd>${item.key.toUpperCase()}</kbd><span><strong>${item.accuracy}%</strong><small>${item.misses} ${item.misses === 1 ? "błąd" : "błędów"} · pewność ${item.confidence}%</small></span><i style="--mastery:${item.mastery}%"></i></div>`).join("")
-    : analysis.focusKeys.map(key => `<div data-status="untrained"><kbd>${key.toUpperCase()}</kbd><span><strong>Nowy</strong><small>czeka na pierwsze próby</small></span><i style="--mastery:0%"></i></div>`).join("");
+    ? analysis.weakKeys.map(item => `<div data-status="${item.status}"><kbd>${displayKey(item.key)}</kbd><span><strong>${item.accuracy}%</strong><small>${item.misses} ${item.misses === 1 ? "błąd" : "błędów"} · pewność ${item.confidence}%</small></span><i style="--mastery:${item.mastery}%"></i></div>`).join("")
+    : analysis.focusKeys.map(key => `<div data-status="untrained"><kbd>${displayKey(key)}</kbd><span><strong>Nowy</strong><small>czeka na pierwsze próby</small></span><i style="--mastery:0%"></i></div>`).join("");
   document.getElementById("trainer-plan").innerHTML = `
     <button data-trainer-action="lesson"><b>1</b><span><strong>${escapeHtml(lessons[recommendedLesson].title)}</strong><small>Rozgrzewka i poprawna technika · około 3 min</small></span><em>Otwórz</em></button>
-    <button data-trainer-action="adaptive"><b>2</b><span><strong>Trening klawiszy ${analysis.focusKeys.map(key => key.toUpperCase()).join(" · ")}</strong><small>Tekst generowany z większą liczbą trudnych znaków · około 4 min</small></span><em>Start</em></button>
+    <button data-trainer-action="adaptive"><b>2</b><span><strong>Trening klawiszy ${analysis.focusKeys.map(displayKey).join(" · ")}</strong><small>Tekst generowany z większą liczbą trudnych znaków · około 4 min</small></span><em>Start</em></button>
     <button data-trainer-action="test"><b>3</b><span><strong>${analysis.stage === "pace" ? "Test szybkości" : "Sprawdzenie płynności"}</strong><small>Krótka próba kontrolna po treningu · 30 s</small></span><em>Sprawdź</em></button>`;
   document.getElementById("trainer-start-lesson").dataset.lesson = recommendedLesson;
   renderTechniqueLab(analysis.technique);
@@ -474,11 +645,11 @@ function renderTrainer() {
 
 function renderTechniqueLab(technique) {
   const hasSamples = technique.sampleCount > 0;
-  setText("lab-sample-count", hasSamples ? `${technique.sampleCount.toLocaleString("pl-PL")} ${polishCount(technique.sampleCount, "pomiar", "pomiary", "pomiarów")}` : "Czeka na pierwsze pomiary");
+  setText("lab-sample-count", hasSamples ? `${technique.sampleCount.toLocaleString(I18n.locale)} ${polishCount(technique.sampleCount, "pomiar", "pomiary", "pomiarów")}` : "Czeka na pierwsze pomiary");
   setText("lab-reaction-average", hasSamples ? `${technique.averageReactionMs} ms` : "—");
   setText("lab-reaction-copy", hasSamples ? "średni czas od podpowiedzi do naciśnięcia" : "Pisz w lekcji, samouczku lub teście, aby rozpocząć pomiar.");
   document.getElementById("lab-slow-keys").innerHTML = technique.slowKeys.length
-    ? technique.slowKeys.map(item => `<div><kbd>${item.key.toUpperCase()}</kbd><span><strong>${item.averageMs} ms</strong><small>${item.count} ${polishCount(item.count, "próba", "próby", "prób")} · wolne ${item.slowRate}%</small></span></div>`).join("")
+    ? technique.slowKeys.map(item => `<div><kbd>${displayKey(item.key)}</kbd><span><strong>${item.averageMs} ms</strong><small>${item.count} ${polishCount(item.count, "próba", "próby", "prób")} · wolne ${item.slowRate}%</small></span></div>`).join("")
     : `<p class="lab-empty">Najwolniejsze klawisze pojawią się po kilku znakach.</p>`;
 
   const rhythm = technique.rhythm;
@@ -493,18 +664,18 @@ function renderTechniqueLab(technique) {
     : `<span class="lab-placeholder-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>`;
 
   document.getElementById("lab-confusions").innerHTML = technique.confusions.length
-    ? technique.confusions.map(item => `<div><span><kbd>${item.expected.toUpperCase()}</kbd><b>→</b><kbd>${item.pressed.toUpperCase()}</kbd></span><strong>${item.count}×</strong><small>oczekiwano ${item.expected.toUpperCase()}, naciśnięto ${item.pressed.toUpperCase()}</small></div>`).join("")
+    ? technique.confusions.map(item => `<div><span><kbd>${displayKey(item.expected)}</kbd><b>→</b><kbd>${displayKey(item.pressed)}</kbd></span><strong>${item.count}×</strong><small>oczekiwano ${displayKey(item.expected)}, naciśnięto ${displayKey(item.pressed)}</small></div>`).join("")
     : `<p class="lab-empty">Nie wykryto jeszcze powtarzalnych zamian klawiszy. To bardzo dobry znak.</p>`;
 
   const fingers = technique.fingerStats.filter(item => item.id !== "thumbs");
   document.getElementById("lab-finger-grid").innerHTML = fingers.map(item => {
     const accuracy = item.accuracy === null ? "—" : `${item.accuracy}%`;
     const status = item.accuracy === null ? "untrained" : item.accuracy < 85 ? "weak" : item.accuracy < 95 ? "learning" : "stable";
-    return `<div data-status="${status}"><span>${item.hand === "left" ? "LEWA" : "PRAWA"}</span><strong>${escapeHtml(item.label.replace(/^Lewy |^Prawy /, ""))}</strong><b>${accuracy}</b><small>${item.attempts ? `${item.averageMs || "—"} ms · ${item.attempts} ${polishCount(item.attempts, "próba", "próby", "prób")}` : "czeka na dane"}</small></div>`;
+    return `<div data-status="${status}"><span>${item.hand === "left" ? "LEWA" : "PRAWA"}</span><strong>${escapeHtml(localizedFingerNameById(item.id))}</strong><b>${accuracy}</b><small>${item.attempts ? `${item.averageMs || "—"} ms · ${item.attempts} ${polishCount(item.attempts, "próba", "próby", "prób")}` : "czeka na dane"}</small></div>`;
   }).join("");
   document.getElementById("lab-hand-balance").innerHTML = technique.handStats.map(item => `
     <div><span>${item.hand === "left" ? "Lewa dłoń" : "Prawa dłoń"}</span><strong>${item.accuracy === null ? "—" : `${item.accuracy}%`}</strong><small>${item.attempts ? `${item.averageMs || "—"} ms średnio · ${item.attempts} ${polishCount(item.attempts, "próba", "próby", "prób")}` : "Brak pomiarów"}</small></div>`).join("");
-  setText("lab-weakest-finger", technique.weakestFinger ? `${technique.weakestFinger.label} · ${technique.weakestFinger.accuracy}%` : "Jeszcze nie wykryto");
+  setText("lab-weakest-finger", technique.weakestFinger ? `${localizedFingerNameById(technique.weakestFinger.id)} · ${technique.weakestFinger.accuracy}%` : "Jeszcze nie wykryto");
 }
 
 function startAdaptiveTraining() {
@@ -513,18 +684,18 @@ function startAdaptiveTraining() {
   customPractice = false;
   adaptiveFocusKeys = analysis.focusKeys;
   currentLesson = lessonForFocus(adaptiveFocusKeys);
-  practice = freshSession(Core.generateAdaptiveDrill(adaptiveFocusKeys));
+  practice = freshSession(localizePhysicalText(Core.generateAdaptiveDrill(adaptiveFocusKeys)));
   buildLessonTrack();
   switchView("practice");
   renderPractice();
-  showToast(`Trener przygotował ćwiczenie: ${adaptiveFocusKeys.map(key => key.toUpperCase()).join(" · ")}`);
+  showToast(`Trener przygotował ćwiczenie: ${adaptiveFocusKeys.map(displayKey).join(" · ")}`);
 }
 
 function renderPractice() {
   const lesson = customPractice
     ? { title: "Własny tekst", subtitle: "Pełny trening na Twoim materiale z analizą rytmu, reakcji, błędów i pracy palców." }
     : adaptivePractice
-    ? { title: "Trening adaptacyjny", subtitle: `Inteligentny trener zwiększył częstotliwość klawiszy: ${adaptiveFocusKeys.map(key => key.toUpperCase()).join(" · ")}.` }
+    ? { title: "Trening adaptacyjny", subtitle: `Inteligentny trener zwiększył częstotliwość klawiszy: ${adaptiveFocusKeys.map(displayKey).join(" · ")}.` }
     : lessons[currentLesson];
   document.getElementById("practice-view").classList.toggle("custom-mode", customPractice);
   document.getElementById("lesson-title").textContent = lesson.title;
@@ -753,7 +924,7 @@ function finishPractice() {
   if (!adaptivePractice && !customPractice && !progress.completed.includes(currentLesson)) progress.completed.push(currentLesson);
   recordSession(Core.makeSessionRecord({
     kind: "lesson",
-    label: customPractice ? "Własny tekst" : adaptivePractice ? `Trener: ${adaptiveFocusKeys.map(key => key.toUpperCase()).join(" · ")}` : `Lekcja: ${lessons[currentLesson].title}`,
+    label: customPractice ? "Własny tekst" : adaptivePractice ? `Trener: ${adaptiveFocusKeys.map(displayKey).join(" · ")}` : `Lekcja: ${lessons[currentLesson].title}`,
     startedAt: new Date(practice.started).toISOString(),
     durationSeconds: seconds,
     typedChars: practice.attempts,
@@ -800,8 +971,8 @@ function renderCustomText(value = document.getElementById("custom-text-input")?.
   const normalized = Core.normalizeTrainingText(input.value);
   const words = normalized ? normalized.split(" ").length : 0;
   const seconds = normalized.length ? Math.max(10, Math.round(normalized.length / 150 * 60)) : 0;
-  setText("custom-char-count", normalized.length.toLocaleString("pl-PL"));
-  setText("custom-word-count", words.toLocaleString("pl-PL"));
+  setText("custom-char-count", normalized.length.toLocaleString(I18n.locale));
+  setText("custom-word-count", words.toLocaleString(I18n.locale));
   setText("custom-time-estimate", seconds ? formatDuration(seconds) : "—");
   document.getElementById("start-custom-training").disabled = normalized.length < 20;
 }
@@ -942,13 +1113,20 @@ function speedResultCopy(metrics, chars) {
 }
 
 const gameLevelNames = ["Rząd podstawowy", "Obie dłonie", "Górny rząd", "Cała klawiatura", "Szybkie pary", "Refleks", "Płynność", "Turbo", "Ekspert", "Mistrz"];
-const gameLevelSets = ["asdfjkl", "asdfghjkl", "asdfjklqwertyuiop", "abcdefghijklmnopqrstuvwxyz"];
+const keyboardLetters = rows.flat().filter(([, code]) => /^Key/.test(code)).map(([label]) => label.toLowerCase()).join("");
+const gameLevelSets = [
+  localizedDrill(["KeyA","KeyS","KeyD","KeyF","KeyJ","KeyK","KeyL"]).replaceAll(" ", ""),
+  localizedDrill(["KeyA","KeyS","KeyD","KeyF","KeyG","KeyH","KeyJ","KeyK","KeyL"]).replaceAll(" ", ""),
+  rows[1].filter(([, code]) => /^Key/.test(code)).map(([label]) => label.toLowerCase()).join(""),
+  keyboardLetters
+];
 const arcadeWords = ["las", "dom", "rytm", "klasa", "palce", "tempo", "ekran", "nauka", "klawisz", "dokładność", "spokojnie", "mistrz"];
 const arcadePhrases = [
   "piszę bez patrzenia", "palce wracają na bazę", "dokładność buduje tempo",
   "spokojny rytm daje pewność", "każdy klawisz ma swój palec", "trening czyni mistrza"
 ];
-const polishChars = "ąćęłńóśźż";
+const accentChars = { pl: "ąćęłńóśźż", en: "aeiou", de: "äöüß", fr: "àâçéèêëîïôùûüÿœ", es: "áéíñóúü", it: "àèéìòù" };
+const polishChars = accentChars[I18n.language] || accentChars.en;
 const arcadeModes = [
   { id: "rain", number: 1, title: "Deszcz liter", short: "Refleks i palce", color: "#64b5f6", description: "Naciśnij literę, zanim jej kafelek przekroczy czerwoną linię.", intro: "Łap litery palcami", instruction: "Zaczynamy bardzo wolno. Gra dopasuje tempo do Twojej szybkości i dokładności.", type: "falling" },
   { id: "balloons", number: 2, title: "Baloniki liter", short: "Celność pod presją", color: "#ff91c8", description: "Przebijaj unoszące się litery, zanim odlecą ponad linię.", intro: "Nie pozwól im odlecieć", instruction: "Najbliższy górnej linii balonik pulsuje. Wciśnij jego literę właściwym palcem.", type: "falling" },
@@ -959,6 +1137,22 @@ const arcadeModes = [
   { id: "rhythm", number: 7, title: "Rytm klawiatury", short: "Równe tempo", color: "#e8ff47", description: "Utrzymuj serię i wpisuj znaki w pulsującym rytmie.", intro: "Złap równy rytm", instruction: "Nie śpiesz się. Pisz kolejne znaki zgodnie z pulsem planszy.", type: "target", duration: 35 },
   { id: "marathon", number: 8, title: "Mistrzowski maraton", short: "Wszystkie umiejętności", color: "#ff36c8", description: "Finałowa próba łączy litery, słowa, polskie znaki i presję czasu.", intro: "Pokaż pełną kontrolę", instruction: "Masz 45 sekund i trzy życia. Pisz dokładnie, aby zdobyć jak najwięcej punktów.", type: "target", duration: 45 }
 ];
+I18n.localizeData([gameLevelNames, arcadeWords, arcadePhrases, arcadeModes]);
+const accentMode = arcadeModes.find(mode => mode.id === "accents");
+if (accentMode) {
+  accentMode.title = specialCharacterContent[I18n.language]?.title || accentMode.title;
+  accentMode.short = polishChars.toUpperCase().split("").join(" ");
+  const accentGameCopy = {
+    pl: ["Trenuj polskie znaki i skróty potrzebne do ich wpisywania.", "Oswój polskie znaki", "Wpisuj wskazane znaki. Na Windows używaj prawego Alt, a na macOS klawisza Option."],
+    en: ["Practise punctuation and special symbols used in everyday writing.", "Master special characters", "Type the displayed character using the modifier shown on your operating system."],
+    de: ["Trainiere Umlaute, ß und weitere deutsche Sonderzeichen.", "Beherrsche deutsche Sonderzeichen", "Tippe das angezeigte Zeichen auf der deutschen QWERTZ-Tastatur."],
+    fr: ["Entraînez les accents, la cédille et les caractères français.", "Maîtrisez les accents français", "Tapez le caractère indiqué sur le clavier AZERTY français."],
+    es: ["Practica las tildes, la eñe y los caracteres españoles.", "Domina los acentos y la eñe", "Escribe el carácter indicado en el teclado español."],
+    it: ["Allenati con gli accenti e i caratteri italiani.", "Impara gli accenti italiani", "Digita il carattere indicato sulla tastiera italiana."]
+  }[I18n.language] || [];
+  I18n.protect(accentGameCopy);
+  [accentMode.description, accentMode.intro, accentMode.instruction] = accentGameCopy;
+}
 
 function currentGameMode() {
   return arcadeModes.find(mode => mode.id === activeGameMode) || arcadeModes[0];
@@ -1215,7 +1409,7 @@ function renderArcadeChallenge() {
 function handleArcadeKey(key) {
   if (!game.running || key.length !== 1 || game.memoryVisible) return;
   const expected = game.target[game.index];
-  const correct = key.toLocaleLowerCase("pl-PL") === expected.toLocaleLowerCase("pl-PL");
+  const correct = key.toLocaleLowerCase(I18n.locale) === expected.toLocaleLowerCase(I18n.locale);
   if (!correct) {
     recordKeyResult(expected, false);
     game.misses++;
@@ -1350,7 +1544,7 @@ function recordSession(session, activitySeconds = 0) {
 }
 
 function recordKeyResult(char, correct) {
-  const key = String(char || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace("ł", "l");
+  const key = canonicalChar(char).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace("ł", "l");
   if (!/^[a-z]$/.test(key)) return;
   const bucket = correct ? progress.keyHits : progress.keyMisses;
   bucket[key] = (bucket[key] || 0) + 1;
@@ -1365,7 +1559,7 @@ function recordTechniqueInput(session, expected, pressed, correct, now = perform
   session.intervals = session.intervals.slice(-120);
   session.lastKeyAt = now;
   session.promptAt = now;
-  progress.technique = Core.recordTechniqueEvent(progress.technique, { expected, pressed, correct, reactionMs, intervalMs });
+  progress.technique = Core.recordTechniqueEvent(progress.technique, { expected: canonicalChar(expected), pressed: canonicalChar(pressed), correct, reactionMs, intervalMs });
   if (session.attempts % 10 === 0) saveProgress();
 }
 
@@ -1380,16 +1574,16 @@ function renderProgress() {
   setText("profile-xp", `${xp} XP`);
   setText("best-wpm", summary.bestWpm);
   setText("completed-lessons", progress.completed.length);
-  setText("total-chars", (progress.totalCorrectChars || 0).toLocaleString("pl-PL"));
+  setText("total-chars", (progress.totalCorrectChars || 0).toLocaleString(I18n.locale));
   setText("avg-accuracy", summary.accuracy);
   setText("total-minutes", Math.round(progress.totalSeconds / 60));
   setText("total-sessions", summary.totalSessions);
   setText("longest-streak", streak.longest);
   setText("progress-goal-title", goal.title);
   document.getElementById("xp-bar").style.width = `${xp % 500 / 5}%`;
-  document.getElementById("progress-message").textContent = progress.completed.length
-    ? `${goal.guidance} Masz ukończone ${progress.completed.length} z ${lessons.length} lekcji.`
-    : `${goal.guidance} Ukończ pierwszą lekcję, aby zobaczyć swój rozwój.`;
+  document.getElementById("progress-message").textContent = `${goal.guidance} ${progress.completed.length
+    ? runtimeCopy.completed(progress.completed.length, lessons.length)
+    : runtimeCopy.firstLesson}`;
   updateRewards();
   renderChart(summary.typingSessions);
   renderMastery();
@@ -1411,7 +1605,7 @@ function renderChart(sessions) {
 }
 
 function renderSessionHistory(sessions) {
-  setText("history-count", `${sessions.length} ${sessions.length === 1 ? "sesja" : "sesji"}`);
+  setText("history-count", `${sessions.length} ${sessions.length === 1 ? runtimeCopy.session : runtimeCopy.sessions}`);
   const history = document.getElementById("session-history");
   if (!sessions.length) {
     history.innerHTML = `<span class="empty-chart">Historia pojawi się po pierwszym ukończonym treningu.</span>`;
@@ -1425,7 +1619,7 @@ function renderSessionHistory(sessions) {
         : session.durationSeconds && session.wpm !== null && Number.isFinite(Number(session.wpm))
           ? `${session.wpm} WPM`
           : "Archiwum";
-    const date = session.endedAt ? new Intl.DateTimeFormat("pl-PL", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(session.endedAt)) : "Starsza sesja";
+    const date = session.endedAt ? new Intl.DateTimeFormat(I18n.locale, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(session.endedAt)) : "Starsza sesja";
     return `<div class="session-row">
       <div><strong>${escapeHtml(session.label)}</strong><small>${date}</small></div>
       <span class="session-metric"><b>${primary}</b><span>wynik</span></span>
@@ -1441,7 +1635,7 @@ function renderMastery() {
     const hits = progress.keyHits[char] || 0;
     const misses = progress.keyMisses[char] || 0;
     const confidence = hits ? Math.max(8, Math.round(hits / (hits + misses) * Math.min(100, hits * 5))) : 0;
-    return `<span class="mastery-key" style="--mastery:${confidence}%">${char.toUpperCase()}</span>`;
+    return `<span class="mastery-key" style="--mastery:${confidence}%">${displayKey(char)}</span>`;
   }).join("");
 }
 
@@ -1454,10 +1648,14 @@ function renderProfile() {
   const platformSelect = document.getElementById("profile-platform");
   const goalSelect = document.getElementById("profile-goal");
   const dailySelect = document.getElementById("profile-daily-goal");
+  const languageSelect = document.getElementById("profile-language");
+  const keyboardLayoutSelect = document.getElementById("profile-keyboard-layout");
   if (audienceSelect) audienceSelect.value = profile.audience || "adult";
   if (platformSelect) platformSelect.value = profile.platform || "windows";
   if (goalSelect) goalSelect.value = profile.goal || "start";
   if (dailySelect) dailySelect.value = String(profile.dailyGoalMinutes || 10);
+  if (languageSelect) languageSelect.value = I18n.language;
+  if (keyboardLayoutSelect) keyboardLayoutSelect.value = I18n.layout;
   setText("profile-guidance", `${audience.name} dopasowuje motywatory i język aplikacji do wybranej grupy wiekowej. ${goal.guidance} ${platform}`);
   setText("daily-goal-minutes", profile.dailyGoalMinutes || 10);
   applyAudienceMode();
@@ -1470,6 +1668,8 @@ function saveProfile(platform, goal, dailyGoalMinutes, audience = "adult") {
     platform,
     goal,
     audience,
+    language: I18n.language,
+    keyboardLayout: I18n.layout,
     dailyGoalMinutes: Number(dailyGoalMinutes) || 10,
     configured: true
   };
@@ -1489,6 +1689,8 @@ function openProfileModal() {
   document.getElementById("onboarding-platform").value = progress.profile.platform || "windows";
   document.getElementById("onboarding-goal").value = progress.profile.goal || "start";
   document.getElementById("onboarding-daily-goal").value = String(progress.profile.dailyGoalMinutes || 10);
+  document.getElementById("onboarding-language").value = I18n.language;
+  document.getElementById("onboarding-keyboard-layout").value = I18n.layout;
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
   document.getElementById("onboarding-audience").focus();
@@ -1507,7 +1709,7 @@ function highlightExpected(char) {
     row.removeAttribute("data-row-direction");
   });
   const code = codeForChar(char);
-  const direction = Core.fingerDirection(char);
+  const direction = I18n.directionForChar(char);
   if (code) document.querySelectorAll(`[data-code="${code}"]`).forEach(key => {
     key.classList.add("expected");
     const row = key.closest(".key-row");
@@ -1531,7 +1733,7 @@ function highlightFinger(char) {
   });
   if (!char) return;
   const group = fingerFor(char.toLowerCase());
-  const direction = Core.fingerDirection(char);
+  const direction = I18n.directionForChar(char);
   document.querySelectorAll(".hands").forEach(hands => {
     if (direction) {
       hands.dataset.movement = direction;
@@ -1547,8 +1749,8 @@ function highlightFinger(char) {
   const idx = fingerGroups.indexOf(group);
   let selectors = indexMap[idx] || [];
   if (idx === 3) {
-    const base = char.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace("ł", "l");
-    selectors = "45rtfgvb".includes(base) ? [".left-hand .index"] : [".right-hand .index"];
+    const code = I18n.codeForChar(char);
+    selectors = ["Digit4","Digit5","KeyR","KeyT","KeyF","KeyG","KeyV","KeyB"].includes(code) ? [".left-hand .index"] : [".right-hand .index"];
   }
   selectors.forEach(selector => {
     document.querySelectorAll(selector).forEach(finger => {
@@ -1577,19 +1779,27 @@ function flashKey(code, correct = true) {
 }
 
 function fingerFor(char) {
-  const base = char.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace("ł", "l");
-  return fingerGroups.find(group => group.keys.includes(base)) || fingerGroups[6];
+  const physicalIndex = I18n.fingerIndex(char);
+  const groupIndex = physicalIndex <= 3 ? physicalIndex : physicalIndex === 4 ? 3 : physicalIndex - 1;
+  return fingerGroups[groupIndex] || fingerGroups[6];
 }
 
 function fingerNameFor(char) {
-  const base = char.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace("ł", "l");
-  if ("45rtfgvb".includes(base)) return "Lewy wskazujący";
-  if ("67yuhjnm".includes(base)) return "Prawy wskazujący";
-  return fingerFor(base).name;
+  const physicalIndex = I18n.fingerIndex(char);
+  const indexNames = {
+    pl: ["Lewy wskazujący", "Prawy wskazujący"], en: ["Left index finger", "Right index finger"],
+    de: ["Linker Zeigefinger", "Rechter Zeigefinger"], fr: ["Index gauche", "Index droit"],
+    es: ["Índice izquierdo", "Índice derecho"], it: ["Indice sinistro", "Indice destro"]
+  }[I18n.language] || ["Left index finger", "Right index finger"];
+  if (physicalIndex === 3) return indexNames[0];
+  if (physicalIndex === 4) return indexNames[1];
+  return fingerFor(char).name;
 }
 
 function codeForChar(char) {
   if (!char) return "";
+  const localizedCode = I18n.codeForChar(char);
+  if (localizedCode) return localizedCode;
   const lower = char.toLowerCase();
   if (/[a-ząćęłńóśźż]/.test(lower)) {
     const base = lower.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace("ł", "l");
@@ -1722,10 +1932,10 @@ function renderTechniqueSlide() {
 }
 
 function techniqueVisual(kind) {
-  if (kind === "home") return `<div class="demo-hands"><div class="demo-hand left"><i></i><i></i><i></i><i class="anchor"></i></div><div class="demo-hand right"><i class="anchor"></i><i></i><i></i><i></i></div></div><div class="demo-key-row">${["A","S","D","F","J","K","L",";"].map(key => `<kbd class="${"FJ".includes(key) ? "anchor" : ""}">${key}<i></i></kbd>`).join("")}</div><strong class="visual-caption">Wyczuj wypustki F i J</strong>`;
-  if (kind === "fingers") return `<div class="finger-map">${[["Q A Z","mały"],["W S X","serdeczny"],["E D C","środkowy"],["R F V · T G B","wskazujący"],["Y H N · U J M","wskazujący"],["I K ,","środkowy"],["O L .","serdeczny"],["P ; /","mały"]].map(([keys, name], i) => `<div style="--map-color:${fingerGroups[Math.min(i, i < 4 ? i : 7 - i)].color}"><b>${keys}</b><span>${name}</span></div>`).join("")}</div>`;
-  if (kind === "rows") return `<div class="row-reach"><div><span>GÓRNY RZĄD</span><b>Q W E R T Y U I O P</b></div><i>↑ wróć ↓</i><div class="home"><span>BAZA</span><b>A S D F J K L ;</b></div><i>↓ wróć ↑</i><div><span>DOLNY RZĄD</span><b>Z X C V B N M</b></div></div>`;
-  if (kind === "functions") return `<div class="function-keys"><kbd>Tab</kbd><kbd>Shift</kbd><kbd class="space">Spacja<br><small>kciuk</small></kbd><kbd>Enter</kbd><kbd>Backspace</kbd></div><div class="function-arrows"><span>lewy mały palec</span><span>prawy mały palec</span></div>`;
+  if (kind === "home") return `<div class="demo-hands"><div class="demo-hand left"><i></i><i></i><i></i><i class="anchor"></i></div><div class="demo-hand right"><i class="anchor"></i><i></i><i></i><i></i></div></div><div class="demo-key-row">${["KeyA","KeyS","KeyD","KeyF","KeyJ","KeyK","KeyL","Semicolon"].map(code => `<kbd class="${["KeyF","KeyJ"].includes(code) ? "anchor" : ""}">${visibleLabelByCode[code]}<i></i></kbd>`).join("")}</div><strong class="visual-caption">Wyczuj wypustki F i J</strong>`;
+  if (kind === "fingers") return `<div class="finger-map">${[["KeyQ","KeyA","KeyZ"],["KeyW","KeyS","KeyX"],["KeyE","KeyD","KeyC"],["KeyR","KeyF","KeyV","KeyT","KeyG","KeyB"],["KeyY","KeyH","KeyN","KeyU","KeyJ","KeyM"],["KeyI","KeyK","Comma"],["KeyO","KeyL","Period"],["KeyP","Semicolon","Slash"]].map((codes, i) => `<div style="--map-color:${fingerGroups[Math.min(i, i < 4 ? i : 7 - i)].color}"><b>${labelsForCodes(codes)}</b><span>${fingerGroups[Math.min(i, i < 4 ? i : 7 - i)].name}</span></div>`).join("")}</div>`;
+  if (kind === "rows") return `<div class="row-reach"><div><span>GÓRNY RZĄD</span><b>${labelsForCodes(["KeyQ","KeyW","KeyE","KeyR","KeyT","KeyY","KeyU","KeyI","KeyO","KeyP"])}</b></div><i>↑ wróć ↓</i><div class="home"><span>BAZA</span><b>${labelsForCodes(["KeyA","KeyS","KeyD","KeyF","KeyJ","KeyK","KeyL","Semicolon"])}</b></div><i>↓ wróć ↑</i><div><span>DOLNY RZĄD</span><b>${labelsForCodes(["KeyZ","KeyX","KeyC","KeyV","KeyB","KeyN","KeyM"])}</b></div></div>`;
+  if (kind === "functions") return `<div class="function-keys"><kbd>${visibleLabelByCode.Tab}</kbd><kbd>${visibleLabelByCode.ShiftLeft}</kbd><kbd class="space">${visibleLabelByCode.Space}<br><small>kciuk</small></kbd><kbd>${visibleLabelByCode.Enter}</kbd><kbd>${visibleLabelByCode.Backspace}</kbd></div><div class="function-arrows"><span>lewy mały palec</span><span>prawy mały palec</span></div>`;
   if (kind === "eyes") return `<div class="screen-focus"><div class="demo-screen"><i></i><i></i><i></i><b>Patrz tutaj</b></div><div class="no-look"><div class="mini-board"></div><span></span><strong>Nie patrz w dół</strong></div></div>`;
   if (kind === "path") return `<div class="learning-path">${["Ułożenie dłoni","Pojedyncze palce","Rzędy klawiatury","Słowa i zdania","Gry i tempo"].map((label, i) => `<div><b>${i + 1}</b><span>${label}</span></div>`).join("")}</div>`;
   if (kind === "plan") return `<div class="daily-plan">${[["2","Pozycja"],["5","Lekcja"],["2","Gra"],["1","Test"]].map(([minutes, label]) => `<div><strong>${minutes}</strong><small>min</small><span>${label}</span></div>`).join("")}</div><strong class="visual-caption">10 minut · najlepiej 5 dni w tygodniu</strong>`;
@@ -1818,6 +2028,12 @@ function initPwa() {
 }
 
 function bindEvents() {
+  document.getElementById("language-suggestion-close").addEventListener("click", () => {
+    localStorage.setItem("mok-language", I18n.language);
+    document.getElementById("language-suggestion").hidden = true;
+  });
+  ["language-select", "profile-language", "onboarding-language"].forEach(id => document.getElementById(id).addEventListener("change", event => I18n.setLanguage(event.currentTarget.value)));
+  ["profile-keyboard-layout", "onboarding-keyboard-layout"].forEach(id => document.getElementById(id).addEventListener("change", event => I18n.setLayout(event.currentTarget.value)));
   document.querySelectorAll(".nav-item").forEach(item => item.addEventListener("click", () => switchView(item.dataset.view)));
   document.getElementById("challenges-view").addEventListener("click", event => {
     const button = event.target.closest("[data-claim-reward]");
@@ -2006,7 +2222,7 @@ function bindEvents() {
       if (mode.id === "memory" && game.memoryVisible) return;
       const correct = mode.type === "falling"
         ? game.items.some(item => item.char === event.key.toLowerCase())
-        : !game.memoryVisible && game.target[game.index]?.toLocaleLowerCase("pl-PL") === event.key.toLocaleLowerCase("pl-PL");
+        : !game.memoryVisible && game.target[game.index]?.toLocaleLowerCase(I18n.locale) === event.key.toLocaleLowerCase(I18n.locale);
       if (event.key.length === 1) flashKey(event.code, correct);
       if (mode.type === "falling") hitGameLetter(event.key);
       else handleArcadeKey(event.key);
@@ -2063,7 +2279,7 @@ function challengeRowMarkup(item) {
   const percent = Math.min(100, Math.round(item.value / item.target * 100));
   return `<div class="challenge-row ${item.completed ? "complete" : ""}">
     <span class="challenge-check">${item.completed ? "✓" : ""}</span>
-    <div class="challenge-row-copy"><strong>${item.title}</strong><small>${item.copy}</small><div class="challenge-progress"><i style="width:${percent}%"></i></div><em>${item.value.toLocaleString("pl-PL")} / ${item.target.toLocaleString("pl-PL")}</em></div>
+    <div class="challenge-row-copy"><strong>${item.title}</strong><small>${item.copy}</small><div class="challenge-progress"><i style="width:${percent}%"></i></div><em>${item.value.toLocaleString(I18n.locale)} / ${item.target.toLocaleString(I18n.locale)}</em></div>
     ${challengeActionMarkup(item)}
   </div>`;
 }
@@ -2074,7 +2290,7 @@ function badgeMarkup(item, index) {
   return `<article class="achievement-badge ${item.completed ? "unlocked" : ""}">
     <div class="badge-medal"><span>${icons[index] || "✦"}</span><i></i></div>
     <div class="badge-copy"><span>${item.completed ? "ODZNAKA ODBLOKOWANA" : `${percent}% POSTĘPU`}</span><h3>${item.title}</h3><p>${item.copy}</p></div>
-    <div class="badge-footer"><span>${item.value.toLocaleString("pl-PL")} / ${item.target.toLocaleString("pl-PL")}</span>${challengeActionMarkup(item)}</div>
+    <div class="badge-footer"><span>${item.value.toLocaleString(I18n.locale)} / ${item.target.toLocaleString(I18n.locale)}</span>${challengeActionMarkup(item)}</div>
   </article>`;
 }
 
@@ -2085,7 +2301,7 @@ function renderChallenges() {
   const levelProgress = sparks % 300 / 3;
   const audience = progress.profile.audience || "adult";
   setText("challenge-level", level);
-  setText("challenge-sparks", `${sparks.toLocaleString("pl-PL")} iskier`);
+  setText("challenge-sparks", `${sparks.toLocaleString(I18n.locale)} iskier`);
   setText("challenge-today-count", `${summary.completedToday} / ${summary.daily.length}`);
   setText("challenge-badge-count", `${summary.unlockedBadges} / ${summary.badges.length}`);
   document.getElementById("challenge-level-bar").style.width = `${levelProgress}%`;
@@ -2124,7 +2340,7 @@ async function loadVisitorCount() {
 function visitorCountLabel(count) {
   const lastTwo = count % 100;
   const last = count % 10;
-  const formatted = new Intl.NumberFormat("pl-PL").format(count);
+  const formatted = new Intl.NumberFormat(I18n.locale).format(count);
   if (count === 1) return `${formatted} osoba sprawdziła aplikację`;
   if (last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14)) return `${formatted} osoby sprawdziły aplikację`;
   return `${formatted} osób sprawdziło aplikację`;
@@ -2176,13 +2392,14 @@ function closeModal() {
 function showToast(message) {
   const toast = document.getElementById("toast");
   const profile = audienceProfile();
-  toast.textContent = (progress.profile.audience || "adult") === "adult" ? message : `${profile.face} ${message}`;
+  const localizedMessage = I18n.t(message);
+  toast.textContent = (progress.profile.audience || "adult") === "adult" ? localizedMessage : `${profile.face} ${localizedMessage}`;
   toast.classList.add("show");
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => toast.classList.remove("show"), 2600);
 }
 
-function setText(id, value) { document.getElementById(id).textContent = value; }
+function setText(id, value) { document.getElementById(id).textContent = I18n.t(value); }
 function formatTime(seconds) { return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`; }
 function formatDuration(seconds) {
   const value = Math.max(0, Number(seconds) || 0);

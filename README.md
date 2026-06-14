@@ -5,6 +5,10 @@ Interaktywna aplikacja wspomagająca naukę pisania bezwzrokowego.
 ## Funkcje
 
 - prowadzony samouczek prawidłowego ułożenia dłoni i palców,
+- pełne wersje językowe: polska, angielska, niemiecka, francuska, hiszpańska
+  i włoska, z automatycznym rozpoznaniem języka przeglądarki,
+- lokalne układy klawiatury, w tym niemiecki QWERTZ, francuski AZERTY,
+  hiszpański i włoski QWERTY,
 - lekcje pisania od rzędu bazowego do pełnych fraz,
 - podświetlana klawiatura ekranowa i wskazanie właściwego palca,
 - salon ośmiu gier: Deszcz liter, Baloniki liter, Wyścig słów,
