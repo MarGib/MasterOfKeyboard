@@ -5,8 +5,9 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const DATA_VERSION = 6;
+  const DATA_VERSION = 7;
   const MAX_RHYTHM_INTERVALS = 240;
+  const REVIEW_INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
   const FINGER_DEFINITIONS = [
     { id: "left-pinky", label: "Lewy mały", hand: "left", keys: "`1qaz" },
     { id: "left-ring", label: "Lewy serdeczny", hand: "left", keys: "2wsx" },
@@ -69,6 +70,33 @@
     };
   }
 
+  function createLearningPlan() {
+    return {
+      placement: null,
+      reviews: {}
+    };
+  }
+
+  function migrateLearningPlan(raw = {}) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    const reviews = source.reviews && typeof source.reviews === "object" ? Object.fromEntries(
+      Object.entries(source.reviews).map(([key, value]) => {
+        const item = value && typeof value === "object" ? value : {};
+        return [baseKey(key), {
+          box: clamp(number(item.box, 0), 0, REVIEW_INTERVAL_DAYS.length - 1),
+          successes: Math.max(0, number(item.successes, 0)),
+          failures: Math.max(0, number(item.failures, 0)),
+          lastReviewed: item.lastReviewed || null,
+          nextDue: item.nextDue || null
+        }];
+      }).filter(([key]) => /^[a-z]$/.test(key))
+    ) : {};
+    return {
+      placement: source.placement && typeof source.placement === "object" ? { ...source.placement } : null,
+      reviews
+    };
+  }
+
   function migrateTechnique(raw = {}) {
     const source = raw && typeof raw === "object" ? raw : {};
     return {
@@ -110,6 +138,7 @@
       keyHits: {},
       keyMisses: {},
       technique: createTechniqueData(),
+      learningPlan: createLearningPlan(),
       activityDays: {},
       claimedRewards: [],
       bonusSparks: 0,
@@ -188,6 +217,7 @@
       keyHits: source.keyHits && typeof source.keyHits === "object" ? { ...source.keyHits } : {},
       keyMisses: source.keyMisses && typeof source.keyMisses === "object" ? { ...source.keyMisses } : {},
       technique: migrateTechnique(source.technique),
+      learningPlan: migrateLearningPlan(source.learningPlan),
       activityDays,
       claimedRewards: Array.isArray(source.claimedRewards) ? [...new Set(source.claimedRewards.map(String).filter(Boolean))] : [],
       bonusSparks: Math.max(0, number(source.bonusSparks, 0)),
@@ -435,9 +465,116 @@
     };
   }
 
+  function placementAssessment(result = {}) {
+    const accuracy = clamp(number(result.accuracy, 0), 0, 100);
+    const wpm = Math.max(0, number(result.wpm, 0));
+    const attempts = Math.max(0, number(result.attempts, 0));
+    const keyAnalysis = analyzeKeyPerformance(result.keyHits, result.keyMisses);
+    const weakKeys = keyAnalysis.weakKeys.filter(item => item.misses > 0).map(item => item.key).slice(0, 5);
+    const joined = weakKeys.join("");
+    let recommendedLesson = 0;
+    let level = "start";
+    let title = "Fundamenty i pozycja bazowa";
+    if (attempts >= 30 && accuracy >= 94 && wpm >= 32) {
+      recommendedLesson = 7;
+      level = "advanced";
+      title = "Płynność i kontrolowane tempo";
+    } else if (attempts >= 25 && accuracy >= 90 && wpm >= 20) {
+      recommendedLesson = joined && [...joined].some(key => "qwertyuiop".includes(key)) ? 3
+        : joined && [...joined].some(key => "zxcvbnm".includes(key)) ? 4 : 5;
+      level = "developing";
+      title = "Łączenie rzędów i naturalne słowa";
+    } else if (attempts >= 15 && accuracy >= 82) {
+      recommendedLesson = joined && [...joined].every(key => "hjkl".includes(key)) ? 2 : 1;
+      level = "foundation";
+      title = "Pewność pojedynczych palców";
+    }
+    return {
+      completedAt: result.completedAt || new Date().toISOString(),
+      accuracy: Math.round(accuracy),
+      wpm: Math.round(wpm),
+      attempts,
+      level,
+      title,
+      recommendedLesson,
+      weakKeys
+    };
+  }
+
+  function recordReviewResult(progress, char, correct, now = new Date()) {
+    if (!progress || !/^[a-z]$/.test(baseKey(char))) return null;
+    progress.learningPlan = migrateLearningPlan(progress.learningPlan);
+    const key = baseKey(char);
+    const current = progress.learningPlan.reviews[key] || { box: 0, successes: 0, failures: 0 };
+    const reviewed = now instanceof Date ? new Date(now) : new Date(now);
+    const safeNow = Number.isNaN(reviewed.getTime()) ? new Date() : reviewed;
+    const wasDue = !current.nextDue || new Date(current.nextDue).getTime() <= safeNow.getTime();
+    const box = correct
+      ? wasDue ? Math.min(REVIEW_INTERVAL_DAYS.length - 1, number(current.box, 0) + 1) : number(current.box, 0)
+      : Math.max(0, number(current.box, 0) - 2);
+    const due = correct && !wasDue && current.nextDue ? new Date(current.nextDue) : new Date(safeNow);
+    if (!(correct && !wasDue && current.nextDue)) due.setDate(due.getDate() + REVIEW_INTERVAL_DAYS[box]);
+    const item = {
+      box,
+      successes: Math.max(0, number(current.successes, 0)) + (correct ? 1 : 0),
+      failures: Math.max(0, number(current.failures, 0)) + (correct ? 0 : 1),
+      lastReviewed: safeNow.toISOString(),
+      nextDue: due.toISOString()
+    };
+    progress.learningPlan.reviews[key] = item;
+    return item;
+  }
+
+  function reviewPlan(progress = {}, now = new Date(), limit = 6) {
+    const plan = migrateLearningPlan(progress.learningPlan);
+    const keyAnalysis = analyzeKeyPerformance(progress.keyHits, progress.keyMisses);
+    const technique = analyzeTechnique(progress.technique);
+    const timestamp = (now instanceof Date ? now : new Date(now)).getTime();
+    const dueKeys = Object.entries(plan.reviews)
+      .filter(([, item]) => !item.nextDue || new Date(item.nextDue).getTime() <= timestamp)
+      .map(([key, item]) => ({ key, ...item, source: "scheduled" }));
+    keyAnalysis.weakKeys.filter(item => item.misses > 0).forEach(item => {
+      if (!plan.reviews[item.key] && !dueKeys.some(entry => entry.key === item.key)) dueKeys.push({ key: item.key, box: 0, failures: item.misses, source: "weak" });
+    });
+    dueKeys.sort((a, b) => number(b.failures, 0) - number(a.failures, 0) || number(a.box, 0) - number(b.box, 0));
+    const selected = dueKeys.slice(0, Math.max(1, number(limit, 6)));
+    const dueFingers = [...new Set(selected.map(item => fingerForKey(item.key)?.id).filter(Boolean))];
+    const future = Object.values(plan.reviews).map(item => item.nextDue).filter(Boolean).sort()[0] || null;
+    return {
+      dueKeys: selected,
+      dueFingers,
+      dueCount: dueKeys.length,
+      nextDue: future,
+      weakestFinger: technique.weakestFinger
+    };
+  }
+
+  function generateConfusionDrill(confusions = [], targetLength = 170) {
+    const pairs = (Array.isArray(confusions) ? confusions : Object.entries(confusions).map(([pair, count]) => {
+      const [expected, pressed] = pair.split(">");
+      return { expected, pressed, count };
+    })).filter(item => /^[a-z]$/.test(baseKey(item.expected)) && /^[a-z]$/.test(baseKey(item.pressed)) && baseKey(item.expected) !== baseKey(item.pressed))
+      .sort((a, b) => number(b.count, 0) - number(a.count, 0)).slice(0, 4);
+    if (!pairs.length) return generateAdaptiveDrill(["f", "j"], targetLength);
+    const tokens = [];
+    pairs.forEach(({ expected, pressed }) => {
+      const a = baseKey(expected);
+      const b = baseKey(pressed);
+      tokens.push(`${a}${b}`, `${b}${a}`, `${a}${a}${b}`, `${b}${b}${a}`, `${a}${b}${a}`, `${b}${a}${b}`);
+    });
+    let drill = "";
+    let index = 0;
+    while (drill.trim().length < Math.max(80, number(targetLength, 170))) {
+      drill += `${tokens[index % tokens.length]} `;
+      index++;
+    }
+    return drill.trim();
+  }
+
   function coachAnalysis(progress = {}) {
     const keyAnalysis = analyzeKeyPerformance(progress.keyHits, progress.keyMisses);
     const technique = analyzeTechnique(progress.technique);
+    const reviews = reviewPlan(progress);
     const sessions = Array.isArray(progress.sessions) ? progress.sessions.map(migrateSession) : [];
     const typingSessions = sessions.filter(session => ["lesson", "speed-test", "tutorial"].includes(session.kind) && session.attempts > 0);
     const recent = typingSessions.slice(-3);
@@ -456,7 +593,8 @@
       ...technique.slowKeys.filter(item => item.count >= 3).map(item => item.key)
     ];
     const performanceFocus = (mistakeKeys.length ? mistakeKeys : keyAnalysis.weakKeys).map(item => item.key);
-    const focusKeys = [...new Set([...techniqueFocus, ...performanceFocus])].slice(0, 4);
+    const reviewFocus = reviews.dueKeys.map(item => item.key);
+    const focusKeys = [...new Set([...reviewFocus, ...techniqueFocus, ...performanceFocus])].slice(0, 4);
     while (focusKeys.length < 4) {
       const fallback = fallbackKeys.find(key => !focusKeys.includes(key));
       if (!fallback) break;
@@ -506,6 +644,7 @@
       readiness,
       focusKeys,
       weakKeys: keyAnalysis.weakKeys,
+      reviews,
       technique,
       totalAttempts: keyAnalysis.totalAttempts,
       averageMastery: keyAnalysis.averageMastery,
@@ -642,13 +781,19 @@
     fingerDirection,
     fingerForKey,
     createTechniqueData,
+    createLearningPlan,
+    migrateLearningPlan,
     migrateTechnique,
     recordTechniqueEvent,
     rhythmAnalysis,
     analyzeTechnique,
     analyzeKeyPerformance,
+    placementAssessment,
+    recordReviewResult,
+    reviewPlan,
     coachAnalysis,
     generateAdaptiveDrill,
+    generateConfusionDrill,
     weekStartKey,
     challengeSummary,
     claimReward

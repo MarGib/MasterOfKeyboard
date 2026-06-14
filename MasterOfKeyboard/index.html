@@ -15,12 +15,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20260614-16">
+  <link rel="stylesheet" href="styles.css?v=2.1.0">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Przejdź do głównej treści</a>
   <div class="ambient ambient-one"></div>
   <div class="ambient ambient-two"></div>
-  <div class="language-suggestion" id="language-suggestion" hidden>
+  <div class="language-suggestion" id="language-suggestion" role="status" aria-live="polite" hidden>
     <span class="language-suggestion-mark">🌐</span>
     <span id="language-suggestion-copy">Automatycznie wybraliśmy język na podstawie ustawień przeglądarki.</span>
     <button id="language-suggestion-close" aria-label="Zamknij">×</button>
@@ -114,7 +115,7 @@
         <span id="sound-status">Dźwięki włączone</span>
       </div>
       <div class="author-credit">
-        <span>Projekt i publikacja</span>
+        <span>Projekt i publikacja · <b id="app-version">v2.1.0</b></span>
         <div>
           <a href="mailto:mariusz.gibki@gmail.com">mariusz.gibki@gmail.com</a>
           <a href="https://margib.blogspot.com" target="_blank" rel="noopener">Blog autora <span aria-hidden="true">↗</span></a>
@@ -122,7 +123,7 @@
       </div>
     </aside>
 
-    <main class="main-content">
+    <main class="main-content" id="main-content" tabindex="-1">
       <header class="topbar">
         <button class="mobile-menu" aria-label="Otwórz menu"><span></span><span></span><span></span></button>
         <div class="welcome">
@@ -144,6 +145,7 @@
           <button class="install-app-button" id="install-app" hidden><span>↓</span> Zainstaluj</button>
           <div class="spark-pill" title="Iskry zdobywane za regularny trening"><span class="spark-mark">✦</span><strong id="focus-points">0</strong><span>iskier</span></div>
           <div class="streak-pill"><span class="streak-flame">◆</span><strong id="streak-days">1</strong><span>dzień serii</span></div>
+          <button class="accessibility-toggle" id="large-text-toggle" aria-pressed="false" aria-label="Włącz duży tekst" title="Włącz duży tekst"><span>Aa</span></button>
           <button class="profile" id="profile-shortcut" aria-label="Otwórz ustawienia profilu">MK</button>
         </div>
       </header>
@@ -162,7 +164,7 @@
 
         <div class="lesson-track" id="lesson-track"></div>
 
-        <article class="smart-coach-strip" id="smart-coach-strip" data-state="foundation">
+        <article class="smart-coach-strip" id="smart-coach-strip" data-state="foundation" role="status" aria-live="polite" aria-atomic="true">
           <div class="smart-coach-pulse"><i></i><span>TR</span></div>
           <div class="smart-coach-copy"><span>Trener na żywo</span><strong id="live-coach-title">Najpierw dokładność</strong><p id="live-coach-copy">Pisz spokojnie. Trener zacznie reagować po kilku znakach.</p></div>
           <div class="smart-coach-goal"><span>Cel sesji</span><strong id="live-coach-target">90%</strong></div>
@@ -180,7 +182,7 @@
             <div><span class="status-dot"></span><strong>Ćwiczenie aktywne</strong></div>
             <div class="progress-copy"><span id="practice-progress-copy">0 / 0</span><div class="thin-progress"><i id="practice-progress"></i></div></div>
           </div>
-          <div class="typing-text" id="practice-text" tabindex="0" aria-label="Pole ćwiczenia pisania"></div>
+          <div class="typing-text" id="practice-text" tabindex="0" aria-label="Pole ćwiczenia pisania" aria-describedby="live-coach-copy next-key"></div>
           <div class="next-key-hint">Następny klawisz <kbd id="next-key">A</kbd></div>
         </article>
 
@@ -221,7 +223,7 @@
       <section class="view" id="trainer-view">
         <div class="section-heading trainer-heading">
           <div><span class="eyebrow">Etap 2 · analiza i adaptacja</span><h2>Inteligentny trener</h2><p>Analizuje Twoje pomyłki, tempo i regularność, a potem układa najlepszy następny krok.</p></div>
-          <button class="primary-button" id="trainer-start-adaptive">Rozpocznij trening adaptacyjny</button>
+          <div class="trainer-heading-actions"><button class="ghost-button" id="start-placement-test">Test poziomujący</button><button class="primary-button" id="trainer-start-adaptive">Rozpocznij trening adaptacyjny</button></div>
         </div>
 
         <article class="trainer-hero" id="trainer-hero" data-stage="foundation">
@@ -239,9 +241,21 @@
           </div>
         </article>
 
+        <div class="learning-route">
+          <article class="route-card placement-route">
+            <span class="route-icon">01</span><div><span class="eyebrow">Punkt startowy</span><h3 id="placement-route-title">Wykonaj test poziomujący</h3><p id="placement-route-copy">Krótka próba dobierze właściwą lekcję i poziom trudności.</p></div><button class="ghost-button" id="placement-route-action">Rozpocznij</button>
+          </article>
+          <article class="route-card review-route">
+            <span class="route-icon">↻</span><div><span class="eyebrow">Powtórki rozłożone w czasie</span><h3 id="review-route-title">Brak zaległych powtórek</h3><p id="review-route-copy">Trener zapamiętuje słabe klawisze i przypomina o nich we właściwym momencie.</p></div><button class="ghost-button" id="start-review-training">Ćwicz teraz</button>
+          </article>
+          <article class="route-card confusion-route">
+            <span class="route-icon">⇄</span><div><span class="eyebrow">Mylone pary</span><h3 id="confusion-route-title">Trener obserwuje zamiany</h3><p id="confusion-route-copy">Po wykryciu powtarzalnych pomyłek utworzy osobne ćwiczenie naprawcze.</p></div><button class="ghost-button" id="start-confusion-training">Ćwicz pary</button>
+          </article>
+        </div>
+
         <div class="trainer-grid">
           <article class="trainer-card trainer-plan-card">
-            <div class="card-title"><div><span class="eyebrow">Plan na dziś</span><h3>Trzy kroki dobrane przez trenera</h3></div><span class="live-badge">ADAPTACYJNY</span></div>
+            <div class="card-title"><div><span class="eyebrow">Plan na dziś</span><h3>Indywidualna ścieżka dobrana przez trenera</h3></div><span class="live-badge">ADAPTACYJNY</span></div>
             <div class="trainer-plan" id="trainer-plan"></div>
           </article>
           <article class="trainer-card trainer-signals-card">
@@ -568,7 +582,7 @@
           <div class="best-result"><span>Najlepsze tempo</span><strong><span id="best-wpm">0</span> WPM</strong><small>Twój kwalifikowany rekord</small></div>
         </div>
         <article class="profile-settings-card">
-          <div class="card-title"><div><span class="eyebrow">Profil treningowy</span><h3>Ćwicz na swojej klawiaturze i według własnego celu</h3></div><span class="data-version">DANE V6</span></div>
+          <div class="card-title"><div><span class="eyebrow">Profil treningowy</span><h3>Ćwicz na swojej klawiaturze i według własnego celu</h3></div><span class="data-version">DANE V7</span></div>
           <div class="profile-settings-grid">
             <label>Język interfejsu<select id="profile-language"><option value="pl">Polski</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option></select></label>
             <label>Układ klawiatury<select id="profile-keyboard-layout"><option value="pl">Polski programisty</option><option value="en">English QWERTY</option><option value="de">Deutsch QWERTZ</option><option value="fr">Français AZERTY</option><option value="es">Español QWERTY</option><option value="it">Italiano QWERTY</option></select></label>
@@ -576,6 +590,7 @@
             <label>System i klawiatura<select id="profile-platform"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select></label>
             <label>Główny cel<select id="profile-goal"><option value="start">Nauka od podstaw</option><option value="accuracy">Większa dokładność</option><option value="speed">Większa szybkość</option><option value="work">Sprawniejsze pisanie w pracy</option><option value="programming">Pisanie kodu</option></select></label>
             <label>Dzienny cel<select id="profile-daily-goal"><option value="5">5 minut</option><option value="10">10 minut</option><option value="15">15 minut</option><option value="20">20 minut</option><option value="30">30 minut</option></select></label>
+            <label>Rozmiar interfejsu<select id="profile-text-size"><option value="standard">Standardowy</option><option value="large">Duży tekst</option></select></label>
           </div>
           <p id="profile-guidance">Ustawienia wpływają na wskazówki dotyczące znaków specjalnych oraz dzienny cel treningowy.</p>
         </article>
@@ -627,7 +642,7 @@
   </div>
 
   <div class="modal-backdrop" id="result-modal" aria-hidden="true">
-    <div class="result-modal">
+    <div class="result-modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
       <button class="modal-close" aria-label="Zamknij">×</button>
       <span class="result-badge" id="result-badge">LEKCJA UKOŃCZONA</span>
       <h2 id="result-title">Świetna robota!</h2>
@@ -666,6 +681,18 @@
       </div>
     </article>
   </div>
+  <div class="modal-backdrop placement-modal-backdrop" id="placement-modal" aria-hidden="true">
+    <article class="placement-modal" role="dialog" aria-modal="true" aria-labelledby="placement-title">
+      <button class="modal-close" id="placement-close" aria-label="Zamknij test poziomujący">×</button>
+      <span class="result-badge">INDYWIDUALNY START</span>
+      <h2 id="placement-title">Test poziomujący</h2>
+      <p id="placement-copy">Pisz naturalnie przez krótką próbę. Trener oceni dokładność, tempo i trudne klawisze, a następnie ułoży Twoją ścieżkę.</p>
+      <div class="placement-stats"><div><span>Tempo</span><strong><span id="placement-wpm">0</span> WPM</strong></div><div><span>Dokładność</span><strong><span id="placement-accuracy">100</span>%</strong></div><div><span>Postęp</span><strong id="placement-progress">0%</strong></div></div>
+      <div class="typing-text placement-text" id="placement-text" tabindex="0" aria-label="Pole testu poziomującego" aria-describedby="placement-copy"></div>
+      <div class="placement-result" id="placement-result" hidden><span class="eyebrow">Twoja indywidualna ścieżka</span><h3 id="placement-result-title"></h3><p id="placement-result-copy"></p></div>
+      <button class="primary-button" id="placement-start">Rozpocznij test</button>
+    </article>
+  </div>
   <div class="modal-backdrop profile-modal-backdrop" id="profile-modal" aria-hidden="true">
     <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
       <span class="result-badge">TWÓJ PROFIL TRENINGOWY</span>
@@ -682,10 +709,11 @@
       <button class="primary-button" id="save-profile">Rozpocznij trening</button>
     </div>
   </div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="i18n.js?v=20260614-16"></script>
-  <script src="core.js?v=20260614-16"></script>
-  <script src="app.js?v=20260614-16"></script>
+  <script src="version.js?v=2.1.0"></script>
+  <script src="i18n.js?v=2.1.0"></script>
+  <script src="core.js?v=2.1.0"></script>
+  <script src="app.js?v=2.1.0"></script>
 </body>
 </html>

@@ -338,9 +338,13 @@ let activeView = "practice";
 let currentLesson = Math.min(progress.completed.length, lessons.length - 1);
 let practice = freshSession(lessons[currentLesson].text);
 let adaptivePractice = false;
+let adaptivePracticeType = "adaptive";
 let customPractice = false;
 let customPracticeText = "";
 let adaptiveFocusKeys = [];
+const placementText = localizePhysicalText("asdf jkl; fdsa ;lkj qwer uiop zxcv nm,. spokojny rytm pomaga pisac dokladnie kazdy palec wraca na swoje miejsce");
+let placement = freshSession(placementText);
+let placementReturnFocus = null;
 let tutorialIndex = Math.min(progress.tutorialCompleted.length, tutorialStages.length - 1);
 let tutorial = freshTutorialSession(tutorialStages[tutorialIndex].text);
 let speed = freshSession(speedTexts[0]);
@@ -351,6 +355,7 @@ let game = freshGameState(false);
 let soundOn = localStorage.getItem("mok-sound") !== "off";
 let audioContext;
 let activeTheme = localStorage.getItem("mok-theme") || "dark";
+let largeTextOn = localStorage.getItem("mok-large-text") === "on";
 let interfaceTourIndex = 0;
 let interfaceTourOpen = false;
 let interfaceTourReturnView = "practice";
@@ -381,7 +386,7 @@ function saveProgress() {
 }
 
 function freshSession(text) {
-  return { text, index: 0, typed: [], errors: 0, correct: 0, attempts: 0, correctKeystrokes: 0, incorrectKeystrokes: 0, corrections: 0, streak: 0, bestStreak: 0, started: 0, ended: false, promptAt: performance.now(), lastKeyAt: 0, intervals: [], reactionTimes: [] };
+  return { text, index: 0, typed: [], errors: 0, correct: 0, attempts: 0, correctKeystrokes: 0, incorrectKeystrokes: 0, corrections: 0, streak: 0, bestStreak: 0, started: 0, ended: false, promptAt: performance.now(), lastKeyAt: 0, intervals: [], reactionTimes: [], keyHits: {}, keyMisses: {}, lastExpected: "", lastPressed: "", lastCorrect: null, lastReactionMs: 0 };
 }
 
 function freshTutorialSession(text) {
@@ -389,9 +394,11 @@ function freshTutorialSession(text) {
 }
 
 function init() {
+  setText("app-version", `v${window.MOK_VERSION?.number || "dev"}`);
   I18n.startDomObserver();
   initializeLocalizationControls();
   applyTheme(activeTheme);
+  applyLargeText(largeTextOn);
   applyAudienceMode();
   updateSoundControl();
   buildKeyboards();
@@ -423,6 +430,8 @@ function init() {
 
 function buildKeyboards() {
   document.querySelectorAll("[data-keyboard]").forEach(board => {
+    board.setAttribute("role", "img");
+    board.setAttribute("aria-label", "Wirtualna klawiatura z podświetleniem następnego klawisza");
     board.innerHTML = rows.map(row => `<div class="key-row">${row.map(([label, code, cls = ""]) => {
       const color = fingerFor(label.length === 1 ? label.toLowerCase() : code === "Space" ? " " : "").color;
       return `<span class="key ${cls}" data-code="${code}" data-color="${color}" style="--key-color:${color}"><span class="key-label">${label}</span></span>`;
@@ -432,9 +441,9 @@ function buildKeyboards() {
 
 function buildLessonTrack() {
   document.getElementById("lesson-track").innerHTML = lessons.map((lesson, i) => `
-    <div class="lesson-node ${i === currentLesson ? "active" : ""} ${progress.completed.includes(i) ? "done" : ""}" data-lesson="${i}">
+    <button type="button" class="lesson-node ${i === currentLesson ? "active" : ""} ${progress.completed.includes(i) ? "done" : ""}" data-lesson="${i}" ${i === currentLesson ? 'aria-current="step"' : ""} aria-label="Lekcja ${i + 1}: ${escapeHtml(lesson.title)}">
       <span>${progress.completed.includes(i) ? "✓" : i + 1}</span><small>${lesson.label}</small>
-    </div>`).join("");
+    </button>`).join("");
 }
 
 function buildLegend() {
@@ -577,7 +586,19 @@ function renderLiveCoach() {
   let copy = practice.attempts < 6
     ? "Pisz lekko i spokojnie. Po kilku znakach trener dopasuje wskazówkę do tej sesji."
     : "Rytm jest dobry. Pozwól każdemu palcowi wracać na pozycję bazową.";
-  if (practice.attempts >= 6 && metrics.accuracy < analysis.targetAccuracy - 7) {
+  if (practice.lastCorrect === false) {
+    state = "repair";
+    title = `Sprawdź parę ${displayKey(practice.lastExpected)} → ${displayKey(practice.lastPressed)}`;
+    copy = `Oczekiwany był klawisz ${displayKey(practice.lastExpected)}. Zwolnij na jeden ruch i użyj palca: ${fingerNameFor(practice.lastExpected)}.`;
+  } else if (practice.lastCorrect && practice.lastReactionMs >= 1200) {
+    state = "rhythm";
+    title = `${displayKey(practice.lastExpected)} wymaga spokojnego utrwalenia`;
+    copy = `Ten ruch zajął ${Math.round(practice.lastReactionMs)} ms. Nie spiesz się — następne poprawne powtórzenia skrócą reakcję.`;
+  } else if (practice.lastCorrect && practice.streak > 0 && practice.streak % 8 === 0) {
+    state = "pace";
+    title = `Seria ${practice.streak}: utrzymaj ten rytm`;
+    copy = "Świetnie. Nie przyspieszaj gwałtownie, tylko zachowaj takie same odstępy między kolejnymi znakami.";
+  } else if (practice.attempts >= 6 && metrics.accuracy < analysis.targetAccuracy - 7) {
     state = "precision";
     title = "Zwolnij i odzyskaj dokładność";
     copy = `Masz ${metrics.accuracy}% dokładności. Wróć na F i J, rozluźnij dłonie i wykonuj krótsze ruchy.`;
@@ -599,6 +620,7 @@ function renderLiveCoach() {
     copy = `Dokładność ${metrics.accuracy}%. Nie przyspieszaj na łatwych fragmentach i nie zwalniaj gwałtownie przed trudnymi.`;
   }
   strip.dataset.state = state;
+  strip.classList.toggle("coach-alert", practice.lastCorrect === false);
   setText("live-coach-title", title);
   setText("live-coach-copy", copy);
   setText("live-coach-target", `${analysis.targetAccuracy}%`);
@@ -606,7 +628,10 @@ function renderLiveCoach() {
 
 function renderTrainer() {
   const analysis = Core.coachAnalysis(progress);
-  const recommendedLesson = lessonForFocus(analysis.focusKeys);
+  const placementResult = progress.learningPlan?.placement;
+  const recommendedLesson = placementResult && analysis.totalAttempts < 180 ? placementResult.recommendedLesson : lessonForFocus(analysis.focusKeys);
+  const reviews = analysis.reviews;
+  const confusions = analysis.technique.confusions.filter(item => item.count >= 2);
   const stageLabels = { foundation: "DIAGNOZA STARTOWA", precision: "PRIORYTET: DOKŁADNOŚĆ", repair: "PRIORYTET: SŁABE KLAWISZE", rhythm: "PRIORYTET: RYTM", pace: "PRIORYTET: TEMPO" };
   const advice = {
     foundation: ["Zacznij od wypustek F i J.", "Pisz bez patrzenia na fizyczną klawiaturę.", "Kończ krótką sesję zanim dłonie się zmęczą."],
@@ -637,10 +662,19 @@ function renderTrainer() {
     ? analysis.weakKeys.map(item => `<div data-status="${item.status}"><kbd>${displayKey(item.key)}</kbd><span><strong>${item.accuracy}%</strong><small>${item.misses} ${item.misses === 1 ? "błąd" : "błędów"} · pewność ${item.confidence}%</small></span><i style="--mastery:${item.mastery}%"></i></div>`).join("")
     : analysis.focusKeys.map(key => `<div data-status="untrained"><kbd>${displayKey(key)}</kbd><span><strong>Nowy</strong><small>czeka na pierwsze próby</small></span><i style="--mastery:0%"></i></div>`).join("");
   document.getElementById("trainer-plan").innerHTML = `
-    <button data-trainer-action="lesson"><b>1</b><span><strong>${escapeHtml(lessons[recommendedLesson].title)}</strong><small>Rozgrzewka i poprawna technika · około 3 min</small></span><em>Otwórz</em></button>
-    <button data-trainer-action="adaptive"><b>2</b><span><strong>Trening klawiszy ${analysis.focusKeys.map(displayKey).join(" · ")}</strong><small>Tekst generowany z większą liczbą trudnych znaków · około 4 min</small></span><em>Start</em></button>
-    <button data-trainer-action="test"><b>3</b><span><strong>${analysis.stage === "pace" ? "Test szybkości" : "Sprawdzenie płynności"}</strong><small>Krótka próba kontrolna po treningu · 30 s</small></span><em>Sprawdź</em></button>`;
+    <button data-trainer-action="${placementResult ? "lesson" : "placement"}"><b>1</b><span><strong>${placementResult ? escapeHtml(lessons[recommendedLesson].title) : "Test poziomujący"}</strong><small>${placementResult ? "Rozgrzewka dobrana do Twojego poziomu · około 3 min" : "Ustal indywidualny punkt startowy · około 2 min"}</small></span><em>${placementResult ? "Otwórz" : "Start"}</em></button>
+    <button data-trainer-action="review"><b>2</b><span><strong>Powtórka ${reviews.dueKeys.length ? reviews.dueKeys.map(item => displayKey(item.key)).join(" · ") : "słabych klawiszy"}</strong><small>${reviews.dueCount ? `${reviews.dueCount} powtórek jest gotowych na dziś` : "Krótka sesja podtrzymująca pamięć palców"}</small></span><em>Ćwicz</em></button>
+    <button data-trainer-action="confusion"><b>3</b><span><strong>${confusions.length ? `Rozdzielamy ${confusions.slice(0,2).map(item => `${displayKey(item.expected)}/${displayKey(item.pressed)}`).join(" · ")}` : "Kontrola mylonych par"}</strong><small>Naprawa zamian klawiszy przez naprzemienne ruchy</small></span><em>Start</em></button>
+    <button data-trainer-action="adaptive"><b>4</b><span><strong>Trening klawiszy ${analysis.focusKeys.map(displayKey).join(" · ")}</strong><small>Tekst generowany z większą liczbą trudnych znaków · około 4 min</small></span><em>Start</em></button>
+    <button data-trainer-action="test"><b>5</b><span><strong>${analysis.stage === "pace" ? "Test szybkości" : "Sprawdzenie płynności"}</strong><small>Krótka próba kontrolna po treningu · 30 s</small></span><em>Sprawdź</em></button>`;
   document.getElementById("trainer-start-lesson").dataset.lesson = recommendedLesson;
+  setText("placement-route-title", placementResult ? placementResult.title : "Wykonaj test poziomujący");
+  setText("placement-route-copy", placementResult ? `${placementResult.accuracy}% dokładności · ${placementResult.wpm} WPM · zalecana lekcja ${placementResult.recommendedLesson + 1}.` : "Krótka próba dobierze właściwą lekcję i poziom trudności.");
+  setText("placement-route-action", placementResult ? "Powtórz test" : "Rozpocznij");
+  setText("review-route-title", reviews.dueCount ? `${reviews.dueCount} powtórek czeka` : "Brak zaległych powtórek");
+  setText("review-route-copy", reviews.dueKeys.length ? `Dziś skup się na: ${reviews.dueKeys.map(item => displayKey(item.key)).join(" · ")}.` : "Trener zapamiętuje słabe klawisze i przypomina o nich we właściwym momencie.");
+  setText("confusion-route-title", confusions.length ? `Najczęściej: ${confusions.slice(0,3).map(item => `${displayKey(item.expected)} → ${displayKey(item.pressed)}`).join(" · ")}` : "Trener obserwuje zamiany");
+  setText("confusion-route-copy", confusions.length ? "Osobne ćwiczenie będzie naprzemiennie rozdzielać te ruchy." : "Po wykryciu powtarzalnych pomyłek utworzy osobne ćwiczenie naprawcze.");
   renderTechniqueLab(analysis.technique);
 }
 
@@ -682,6 +716,7 @@ function renderTechniqueLab(technique) {
 function startAdaptiveTraining() {
   const analysis = Core.coachAnalysis(progress);
   adaptivePractice = true;
+  adaptivePracticeType = "adaptive";
   customPractice = false;
   adaptiveFocusKeys = analysis.focusKeys;
   currentLesson = lessonForFocus(adaptiveFocusKeys);
@@ -692,11 +727,46 @@ function startAdaptiveTraining() {
   showToast(`Trener przygotował ćwiczenie: ${adaptiveFocusKeys.map(displayKey).join(" · ")}`);
 }
 
+function startReviewTraining() {
+  const review = Core.reviewPlan(progress);
+  const keys = review.dueKeys.map(item => item.key);
+  adaptivePractice = true;
+  adaptivePracticeType = "review";
+  customPractice = false;
+  adaptiveFocusKeys = keys.length ? keys : Core.coachAnalysis(progress).focusKeys;
+  currentLesson = lessonForFocus(adaptiveFocusKeys);
+  practice = freshSession(localizePhysicalText(Core.generateAdaptiveDrill(adaptiveFocusKeys, 150)));
+  buildLessonTrack();
+  switchView("practice");
+  renderPractice();
+  showToast(`Powtórka gotowa: ${adaptiveFocusKeys.map(displayKey).join(" · ")}`);
+}
+
+function startConfusionTraining() {
+  const confusions = Core.analyzeTechnique(progress.technique).confusions;
+  const focus = [...new Set(confusions.slice(0,4).flatMap(item => [item.expected, item.pressed]))];
+  adaptivePractice = true;
+  adaptivePracticeType = "confusion";
+  customPractice = false;
+  adaptiveFocusKeys = focus.length ? focus : Core.coachAnalysis(progress).focusKeys.slice(0, 2);
+  currentLesson = lessonForFocus(adaptiveFocusKeys);
+  practice = freshSession(localizePhysicalText(Core.generateConfusionDrill(confusions, 150)));
+  buildLessonTrack();
+  switchView("practice");
+  renderPractice();
+  showToast(focus.length ? `Ćwiczymy rozdzielanie par: ${adaptiveFocusKeys.map(displayKey).join(" · ")}` : "Brak stałych pomyłek — uruchomiono ćwiczenie kontrolne.");
+}
+
 function renderPractice() {
+  const adaptiveTitles = {
+    adaptive: ["Trening adaptacyjny", `Inteligentny trener zwiększył częstotliwość klawiszy: ${adaptiveFocusKeys.map(displayKey).join(" · ")}.`],
+    review: ["Powtórka pamięci palców", `Powtórka rozłożona w czasie dla klawiszy: ${adaptiveFocusKeys.map(displayKey).join(" · ")}.`],
+    confusion: ["Rozdzielanie mylonych par", `Naprzemienne ruchy pomagają odróżnić klawisze: ${adaptiveFocusKeys.map(displayKey).join(" · ")}.`]
+  };
   const lesson = customPractice
     ? { title: "Własny tekst", subtitle: "Pełny trening na Twoim materiale z analizą rytmu, reakcji, błędów i pracy palców." }
     : adaptivePractice
-    ? { title: "Trening adaptacyjny", subtitle: `Inteligentny trener zwiększył częstotliwość klawiszy: ${adaptiveFocusKeys.map(displayKey).join(" · ")}.` }
+    ? { title: adaptiveTitles[adaptivePracticeType][0], subtitle: adaptiveTitles[adaptivePracticeType][1] }
     : lessons[currentLesson];
   document.getElementById("practice-view").classList.toggle("custom-mode", customPractice);
   document.getElementById("lesson-title").textContent = lesson.title;
@@ -858,6 +928,72 @@ function renderSpeed() {
   highlightExpected(speed.text[speed.index] || "");
 }
 
+function openPlacementTest() {
+  placementReturnFocus = document.activeElement;
+  placement = freshSession(placementText);
+  const modal = document.getElementById("placement-modal");
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.getElementById("placement-result").hidden = true;
+  setText("placement-copy", "Pisz naturalnie przez krótką próbę. Trener oceni dokładność, tempo i trudne klawisze, a następnie ułoży Twoją ścieżkę.");
+  setText("placement-start", "Test gotowy — zacznij pisać");
+  renderPlacement();
+  setTimeout(() => document.getElementById("placement-start").focus(), 220);
+}
+
+function closePlacementTest() {
+  const modal = document.getElementById("placement-modal");
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  if (placementReturnFocus?.isConnected) placementReturnFocus.focus();
+}
+
+function renderPlacement() {
+  document.getElementById("placement-text").innerHTML = textMarkup(placement);
+  const metrics = sessionMetrics(placement);
+  setText("placement-wpm", metrics.wpm);
+  setText("placement-accuracy", metrics.accuracy);
+  setText("placement-progress", `${Math.round(placement.index / placement.text.length * 100)}%`);
+}
+
+function finishPlacement() {
+  placement.ended = true;
+  const metrics = sessionMetrics(placement);
+  const assessment = Core.placementAssessment({
+    accuracy: metrics.accuracy,
+    wpm: metrics.wpm,
+    attempts: placement.attempts,
+    keyHits: placement.keyHits,
+    keyMisses: placement.keyMisses
+  });
+  progress.learningPlan.placement = assessment;
+  currentLesson = Math.min(lessons.length - 1, assessment.recommendedLesson);
+  const seconds = Math.max(1, Math.round((Date.now() - placement.started) / 1000));
+  recordSession(Core.makeSessionRecord({
+    kind: "lesson",
+    label: "Test poziomujący",
+    startedAt: new Date(placement.started).toISOString(),
+    durationSeconds: seconds,
+    typedChars: placement.attempts,
+    correctChars: placement.correct,
+    attempts: placement.attempts,
+    errors: placement.incorrectKeystrokes,
+    accuracy: metrics.accuracy,
+    wpm: metrics.wpm,
+    cpm: metrics.cpm
+  }), seconds);
+  saveProgress();
+  buildLessonTrack();
+  renderTrainer();
+  const result = document.getElementById("placement-result");
+  result.hidden = false;
+  setText("placement-result-title", assessment.title);
+  setText("placement-result-copy", `Startujesz od lekcji ${assessment.recommendedLesson + 1}. Wynik: ${assessment.accuracy}% dokładności i ${assessment.wpm} WPM. Priorytetowe klawisze: ${assessment.weakKeys.length ? assessment.weakKeys.map(displayKey).join(" · ") : "utrzymanie płynności"}.`);
+  setText("placement-copy", "Test zakończony. Trener zapisał wynik i zaktualizował indywidualny plan.");
+  setText("placement-start", "Przejdź do zalecanej lekcji");
+  feedbackSound("correct");
+}
+
 function sessionMetrics(session) {
   return Core.calculateTypingMetrics(session);
 }
@@ -874,7 +1010,7 @@ function handleTyping(event, session, mode) {
       session.streak = 0;
     }
     session.promptAt = performance.now();
-    mode === "practice" ? renderPractice() : renderSpeed();
+    mode === "practice" ? renderPractice() : mode === "placement" ? renderPlacement() : renderSpeed();
     return;
   }
   if (event.key.length !== 1) return;
@@ -886,6 +1022,10 @@ function handleTyping(event, session, mode) {
   const now = performance.now();
   const expected = session.text[session.index];
   const correct = event.key === expected;
+  session.lastExpected = expected;
+  session.lastPressed = event.key;
+  session.lastCorrect = correct;
+  session.lastReactionMs = session.promptAt ? now - session.promptAt : 0;
   session.attempts++;
   session.typed.push(event.key);
   session.index++;
@@ -895,12 +1035,16 @@ function handleTyping(event, session, mode) {
     session.streak++;
     session.bestStreak = Math.max(session.bestStreak, session.streak);
     recordKeyResult(expected, true);
+    const key = Core.baseKey(expected);
+    if (/^[a-z]$/.test(key)) session.keyHits[key] = (session.keyHits[key] || 0) + 1;
     feedbackSound("correct");
   } else {
     session.errors++;
     session.incorrectKeystrokes++;
     session.streak = 0;
     recordKeyResult(expected, false);
+    const key = Core.baseKey(expected);
+    if (/^[a-z]$/.test(key)) session.keyMisses[key] = (session.keyMisses[key] || 0) + 1;
     feedbackSound("wrong");
   }
   recordTechniqueInput(session, expected, event.key, correct, now);
@@ -908,6 +1052,9 @@ function handleTyping(event, session, mode) {
   if (mode === "practice") {
     renderPractice();
     if (session.index >= session.text.length) finishPractice();
+  } else if (mode === "placement") {
+    renderPlacement();
+    if (session.index >= session.text.length) finishPlacement();
   } else {
     renderSpeed();
     if (session.index >= session.text.length) {
@@ -925,7 +1072,7 @@ function finishPractice() {
   if (!adaptivePractice && !customPractice && !progress.completed.includes(currentLesson)) progress.completed.push(currentLesson);
   recordSession(Core.makeSessionRecord({
     kind: "lesson",
-    label: customPractice ? "Własny tekst" : adaptivePractice ? `Trener: ${adaptiveFocusKeys.map(displayKey).join(" · ")}` : `Lekcja: ${lessons[currentLesson].title}`,
+    label: customPractice ? "Własny tekst" : adaptivePractice ? `${adaptivePracticeType === "review" ? "Powtórka" : adaptivePracticeType === "confusion" ? "Mylone pary" : "Trener"}: ${adaptiveFocusKeys.map(displayKey).join(" · ")}` : `Lekcja: ${lessons[currentLesson].title}`,
     startedAt: new Date(practice.started).toISOString(),
     durationSeconds: seconds,
     typedChars: practice.attempts,
@@ -942,7 +1089,7 @@ function finishPractice() {
   setText("result-accuracy", metrics.accuracy);
   setText("result-streak", practice.bestStreak);
   const audienceResult = audienceProfile().result;
-  setText("result-badge", customPractice ? "WŁASNY TEKST UKOŃCZONY" : adaptivePractice ? "TRENING UKOŃCZONY" : "LEKCJA UKOŃCZONA");
+  setText("result-badge", customPractice ? "WŁASNY TEKST UKOŃCZONY" : adaptivePracticeType === "review" ? "POWTÓRKA UKOŃCZONA" : adaptivePracticeType === "confusion" ? "PARY ROZDZIELONE" : adaptivePractice ? "TRENING UKOŃCZONY" : "LEKCJA UKOŃCZONA");
   setText("result-title", progress.profile.audience === "adult" && customPractice ? "Tekst opanowany!" : audienceResult[0]);
   setText("result-copy", progress.profile.audience === "adult" && customPractice ? "Wynik i pełna analiza techniki zostały zapisane. Możesz poprawić ten tekst albo wkleić kolejny." : audienceResult[1]);
   document.getElementById("next-lesson").textContent = customPractice ? "Wklej kolejny tekst" : adaptivePractice ? "Zobacz nową diagnozę" : "Następna lekcja";
@@ -956,6 +1103,7 @@ function finishPractice() {
 
 function selectLesson(index) {
   adaptivePractice = false;
+  adaptivePracticeType = "adaptive";
   customPractice = false;
   adaptiveFocusKeys = [];
   currentLesson = index;
@@ -988,6 +1136,7 @@ function startCustomTraining() {
   customPracticeText = normalized;
   customPractice = true;
   adaptivePractice = false;
+  adaptivePracticeType = "adaptive";
   adaptiveFocusKeys = [];
   practice = freshSession(normalized);
   switchView("practice");
@@ -1000,7 +1149,9 @@ function restartCurrentPractice() {
     practice = freshSession(customPracticeText);
     renderPractice();
     document.getElementById("practice-text").focus();
-  } else if (adaptivePractice) startAdaptiveTraining();
+  } else if (adaptivePracticeType === "review") startReviewTraining();
+  else if (adaptivePracticeType === "confusion") startConfusionTraining();
+  else if (adaptivePractice) startAdaptiveTraining();
   else selectLesson(currentLesson);
 }
 
@@ -1549,6 +1700,7 @@ function recordKeyResult(char, correct) {
   if (!/^[a-z]$/.test(key)) return;
   const bucket = correct ? progress.keyHits : progress.keyMisses;
   bucket[key] = (bucket[key] || 0) + 1;
+  Core.recordReviewResult(progress, key, correct);
 }
 
 function recordTechniqueInput(session, expected, pressed, correct, now = performance.now()) {
@@ -1651,12 +1803,14 @@ function renderProfile() {
   const dailySelect = document.getElementById("profile-daily-goal");
   const languageSelect = document.getElementById("profile-language");
   const keyboardLayoutSelect = document.getElementById("profile-keyboard-layout");
+  const textSizeSelect = document.getElementById("profile-text-size");
   if (audienceSelect) audienceSelect.value = profile.audience || "adult";
   if (platformSelect) platformSelect.value = profile.platform || "windows";
   if (goalSelect) goalSelect.value = profile.goal || "start";
   if (dailySelect) dailySelect.value = String(profile.dailyGoalMinutes || 10);
   if (languageSelect) languageSelect.value = I18n.language;
   if (keyboardLayoutSelect) keyboardLayoutSelect.value = I18n.layout;
+  if (textSizeSelect) textSizeSelect.value = largeTextOn ? "large" : "standard";
   setText("profile-guidance", `${audience.name} dopasowuje motywatory i język aplikacji do wybranej grupy wiekowej. ${goal.guidance} ${platform}`);
   setText("daily-goal-minutes", profile.dailyGoalMinutes || 10);
   applyAudienceMode();
@@ -1845,7 +1999,7 @@ function renderInterfaceTourStep() {
   setText("tour-next", interfaceTourIndex === interfaceTourSteps.length - 1 ? "Zakończ" : "Dalej");
 
   const sidebarTarget = step.selector === ".main-nav" || step.selector === ".guide-menu";
-  if (window.innerWidth <= 820) document.querySelector(".sidebar").classList.toggle("open", sidebarTarget);
+  if (window.innerWidth <= 1100) document.querySelector(".sidebar").classList.toggle("open", sidebarTarget);
   requestAnimationFrame(() => {
     const target = document.querySelector(step.selector);
     if (!target) return;
@@ -2140,6 +2294,10 @@ function bindEvents() {
   });
   document.getElementById("start-speed").addEventListener("click", () => speed.ended ? resetSpeed() : startSpeed());
   document.getElementById("trainer-start-adaptive").addEventListener("click", startAdaptiveTraining);
+  document.getElementById("start-placement-test").addEventListener("click", openPlacementTest);
+  document.getElementById("placement-route-action").addEventListener("click", openPlacementTest);
+  document.getElementById("start-review-training").addEventListener("click", startReviewTraining);
+  document.getElementById("start-confusion-training").addEventListener("click", startConfusionTraining);
   document.getElementById("trainer-start-lesson").addEventListener("click", event => {
     selectLesson(Number(event.currentTarget.dataset.lesson || 0));
     switchView("practice");
@@ -2148,6 +2306,9 @@ function bindEvents() {
   document.getElementById("trainer-plan").addEventListener("click", event => {
     const action = event.target.closest("[data-trainer-action]")?.dataset.trainerAction;
     if (action === "adaptive") startAdaptiveTraining();
+    if (action === "placement") openPlacementTest();
+    if (action === "review") startReviewTraining();
+    if (action === "confusion") startConfusionTraining();
     if (action === "lesson") {
       selectLesson(Number(document.getElementById("trainer-start-lesson").dataset.lesson || 0));
       switchView("practice");
@@ -2165,6 +2326,11 @@ function bindEvents() {
     updateSoundControl();
     if (soundOn) feedbackSound("correct");
   });
+  document.getElementById("large-text-toggle").addEventListener("click", () => {
+    applyLargeText(!largeTextOn);
+    showToast(largeTextOn ? "Włączono duży tekst" : "Przywrócono standardowy rozmiar tekstu");
+  });
+  document.getElementById("profile-text-size").addEventListener("change", event => applyLargeText(event.currentTarget.value === "large"));
   document.querySelectorAll(".theme-picker [data-theme]").forEach(button => button.addEventListener("click", () => applyTheme(button.dataset.theme)));
   ["profile-audience", "profile-platform", "profile-goal", "profile-daily-goal"].forEach(id => document.getElementById(id).addEventListener("change", () => {
     saveProfile(
@@ -2187,6 +2353,15 @@ function bindEvents() {
     if (localStorage.getItem(interfaceTourSeenKey) !== "yes") setTimeout(startInterfaceTour, 450);
   });
   document.querySelector(".modal-close").addEventListener("click", closeModal);
+  document.getElementById("placement-close").addEventListener("click", closePlacementTest);
+  document.getElementById("placement-text").addEventListener("click", event => event.currentTarget.focus());
+  document.getElementById("placement-start").addEventListener("click", () => {
+    if (placement.ended) {
+      closePlacementTest();
+      selectLesson(progress.learningPlan?.placement?.recommendedLesson || 0);
+      switchView("practice");
+    } else document.getElementById("placement-text").focus();
+  });
   document.getElementById("reward-share-close").addEventListener("click", closeRewardShare);
   document.getElementById("share-reward").addEventListener("click", shareReward);
   document.getElementById("download-reward").addEventListener("click", downloadRewardImage);
@@ -2222,6 +2397,14 @@ function bindEvents() {
     }
     if (event.key === "Escape" && document.getElementById("reward-share-modal").classList.contains("open")) {
       closeRewardShare();
+      return;
+    }
+    if (event.key === "Escape" && document.getElementById("placement-modal").classList.contains("open")) {
+      closePlacementTest();
+      return;
+    }
+    if (document.getElementById("placement-modal").classList.contains("open")) {
+      handleTyping(event, placement, "placement");
       return;
     }
     if (interfaceTourOpen || techniqueShowOpen || document.getElementById("profile-modal").classList.contains("open")) return;
@@ -2260,6 +2443,20 @@ function applyTheme(theme) {
   document.body.dataset.theme = activeTheme;
   localStorage.setItem("mok-theme", activeTheme);
   document.querySelectorAll(".theme-picker [data-theme]").forEach(button => button.classList.toggle("active", button.dataset.theme === activeTheme));
+}
+
+function applyLargeText(enabled) {
+  largeTextOn = Boolean(enabled);
+  document.body.classList.toggle("large-text", largeTextOn);
+  localStorage.setItem("mok-large-text", largeTextOn ? "on" : "off");
+  const button = document.getElementById("large-text-toggle");
+  if (button) {
+    button.setAttribute("aria-pressed", String(largeTextOn));
+    button.setAttribute("aria-label", largeTextOn ? "Wyłącz duży tekst" : "Włącz duży tekst");
+    button.title = largeTextOn ? "Wyłącz duży tekst" : "Włącz duży tekst";
+  }
+  const select = document.getElementById("profile-text-size");
+  if (select) select.value = largeTextOn ? "large" : "standard";
 }
 
 function updateDaily() {

@@ -1,11 +1,14 @@
-const CACHE_NAME = "master-of-keyboard-20260614-16";
+importScripts("./version.js");
+
+const CACHE_NAME = `master-of-keyboard-${self.MOK_VERSION.number}`;
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=20260614-16",
-  "./i18n.js?v=20260614-16",
-  "./core.js?v=20260614-16",
-  "./app.js?v=20260614-16",
+  "./version.js?v=2.1.0",
+  "./styles.css?v=2.1.0",
+  "./i18n.js?v=2.1.0",
+  "./core.js?v=2.1.0",
+  "./app.js?v=2.1.0",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",

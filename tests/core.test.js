@@ -42,7 +42,7 @@ test("migrates legacy progress without losing lessons or sessions", () => {
     totalChars: 400,
     dailySeconds: 120
   }, new Date(2026, 5, 13, 12));
-  assert.equal(migrated.version, 6);
+  assert.equal(migrated.version, 7);
   assert.deepEqual(migrated.completed, [0, 1]);
   assert.equal(migrated.sessions[0].kind, "game");
   assert.equal(migrated.sessions[0].wpm, null);
@@ -54,6 +54,7 @@ test("migrates legacy progress without losing lessons or sessions", () => {
   assert.deepEqual(migrated.claimedRewards, []);
   assert.equal(migrated.bonusSparks, 0);
   assert.deepEqual(migrated.technique.rhythmIntervals, []);
+  assert.deepEqual(migrated.learningPlan.reviews, {});
 });
 
 test("calculates current and longest real training streak", () => {
@@ -203,4 +204,32 @@ test("coach gives technique problems priority in adaptive focus", () => {
   core.recordTechniqueEvent(progress.technique, { expected: "e", pressed: "r", correct: false, reactionMs: 1400, intervalMs: 500 });
   core.recordTechniqueEvent(progress.technique, { expected: "e", pressed: "r", correct: false, reactionMs: 1200, intervalMs: 500 });
   assert.equal(core.coachAnalysis(progress).focusKeys[0], "e");
+});
+
+test("placement assessment creates a suitable individual starting point", () => {
+  const beginner = core.placementAssessment({ accuracy: 76, wpm: 11, attempts: 60, keyHits: { a: 15 }, keyMisses: { a: 6 } });
+  assert.equal(beginner.recommendedLesson, 0);
+  assert.equal(beginner.level, "start");
+
+  const advanced = core.placementAssessment({ accuracy: 97, wpm: 42, attempts: 120, keyHits: { a: 40 }, keyMisses: { a: 1 } });
+  assert.equal(advanced.recommendedLesson, 7);
+  assert.equal(advanced.level, "advanced");
+});
+
+test("spaced reviews return failed and due keys first", () => {
+  const progress = core.createDefaultProgress(new Date("2026-06-14T10:00:00Z"));
+  core.recordReviewResult(progress, "a", true, new Date("2026-06-14T10:00:00Z"));
+  core.recordReviewResult(progress, "z", false, new Date("2026-06-14T10:00:00Z"));
+  const today = core.reviewPlan(progress, new Date("2026-06-14T12:00:00Z"));
+  assert.equal(today.dueKeys[0].key, "z");
+  assert.ok(today.dueFingers.includes("left-pinky"));
+  const tomorrow = core.reviewPlan(progress, new Date("2026-06-15T12:00:00Z"));
+  assert.ok(tomorrow.dueKeys.some(item => item.key === "a"));
+});
+
+test("confusion drill strongly alternates commonly confused pairs", () => {
+  const drill = core.generateConfusionDrill([{ expected: "e", pressed: "r", count: 5 }], 120);
+  assert.ok(drill.length >= 120);
+  assert.ok(drill.includes("er"));
+  assert.ok(drill.includes("re"));
 });
