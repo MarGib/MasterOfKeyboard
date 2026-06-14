@@ -5,7 +5,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const DATA_VERSION = 4;
+  const DATA_VERSION = 5;
   const MAX_RHYTHM_INTERVALS = 240;
   const FINGER_DEFINITIONS = [
     { id: "left-pinky", label: "Lewy mały", hand: "left", keys: "`1qaz" },
@@ -109,6 +109,8 @@
       keyMisses: {},
       technique: createTechniqueData(),
       activityDays: {},
+      claimedRewards: [],
+      bonusSparks: 0,
       profile: { ...DEFAULT_PROFILE },
       createdAt: timestamp,
       updatedAt: timestamp
@@ -185,6 +187,8 @@
       keyMisses: source.keyMisses && typeof source.keyMisses === "object" ? { ...source.keyMisses } : {},
       technique: migrateTechnique(source.technique),
       activityDays,
+      claimedRewards: Array.isArray(source.claimedRewards) ? [...new Set(source.claimedRewards.map(String).filter(Boolean))] : [],
+      bonusSparks: Math.max(0, number(source.bonusSparks, 0)),
       profile,
       createdAt: source.createdAt || base.createdAt,
       updatedAt: new Date(now).toISOString()
@@ -539,6 +543,85 @@
     return drill.trim();
   }
 
+  function weekStartKey(input = new Date()) {
+    const date = input instanceof Date ? new Date(input) : new Date(input);
+    const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
+    const day = safeDate.getDay() || 7;
+    safeDate.setDate(safeDate.getDate() - day + 1);
+    safeDate.setHours(12, 0, 0, 0);
+    return dayKey(safeDate);
+  }
+
+  function challengeSummary(progress = {}, options = {}) {
+    const now = options.now instanceof Date ? options.now : new Date(options.now || Date.now());
+    const today = dayKey(now);
+    const weekStart = weekStartKey(now);
+    const sessions = Array.isArray(progress.sessions) ? progress.sessions.map(migrateSession) : [];
+    const claimed = new Set(Array.isArray(progress.claimedRewards) ? progress.claimedRewards.map(String) : []);
+    const sessionDay = session => session.endedAt ? dayKey(session.endedAt) : "";
+    const todaySessions = sessions.filter(session => sessionDay(session) === today);
+    const weekSessions = sessions.filter(session => {
+      const key = sessionDay(session);
+      return key && key >= weekStart && key <= today;
+    });
+    const activeDaysThisWeek = Object.entries(progress.activityDays || {})
+      .filter(([key, seconds]) => key >= weekStart && key <= today && number(seconds, 0) > 0).length;
+    const dailyMinutes = Math.floor(number((progress.activityDays || {})[today], 0) / 60);
+    const dailyGoal = clamp(number(progress.profile && progress.profile.dailyGoalMinutes, 10), 5, 60);
+    const weeklyCorrect = weekSessions.reduce((sum, session) => sum + session.correctChars, 0);
+    const typingSessions = sessions.filter(session => ["lesson", "speed-test", "tutorial"].includes(session.kind));
+    const gameSessions = sessions.filter(session => session.kind === "game");
+    const streak = streakSummary(progress.activityDays || {}, now);
+    const bestWpm = summarizeSessions(sessions).bestWpm;
+    const tutorialGoal = Math.max(1, number(options.tutorialGoal, 10));
+    const makeChallenge = (id, title, copy, value, target, reward, period) => {
+      const current = Math.max(0, number(value, 0));
+      const goal = Math.max(1, number(target, 1));
+      const completed = current >= goal;
+      const claimId = `${period}-${id}`;
+      return { id, claimId, title, copy, value: Math.min(current, goal), target: goal, reward, completed, claimed: claimed.has(claimId) };
+    };
+    const daily = [
+      makeChallenge("minutes", "Rozgrzej palce", `Trenuj dzisiaj przez ${dailyGoal} minut.`, dailyMinutes, dailyGoal, 25, `day-${today}`),
+      makeChallenge("precision", "Czysta próba", "Ukończ sesję z dokładnością co najmniej 90%.", todaySessions.some(session => session.attempts >= 10 && session.accuracy >= 90) ? 1 : 0, 1, 30, `day-${today}`),
+      makeChallenge("game", "Krótka zabawa", "Rozegraj dziś dowolną grę klawiaturową.", todaySessions.some(session => session.kind === "game") ? 1 : 0, 1, 20, `day-${today}`)
+    ];
+    const weekly = [
+      makeChallenge("active-days", "Regularny tydzień", "Ćwicz w co najmniej 3 różnych dniach.", activeDaysThisWeek, 3, 70, `week-${weekStart}`),
+      makeChallenge("sessions", "Pięć kroków naprzód", "Ukończ 5 dowolnych sesji treningowych.", weekSessions.length, 5, 60, `week-${weekStart}`),
+      makeChallenge("characters", "Klawiaturowy dystans", "Wpisz poprawnie 500 znaków w tym tygodniu.", weeklyCorrect, 500, 80, `week-${weekStart}`)
+    ];
+    const badges = [
+      makeChallenge("first-session", "Pierwszy krok", "Ukończ pierwszą sesję.", sessions.length, 1, 25, "badge"),
+      makeChallenge("home-row", "Kotwice F i J", "Ukończ pierwszą lekcję rzędu bazowego.", (progress.completed || []).includes(0) ? 1 : 0, 1, 35, "badge"),
+      makeChallenge("precision-95", "Sokole palce", "Ukończ próbę z dokładnością co najmniej 95%.", typingSessions.some(session => session.attempts >= 20 && session.accuracy >= 95) ? 1 : 0, 1, 60, "badge"),
+      makeChallenge("five-games", "Gracz klawiatury", "Ukończ 5 rozgrywek.", gameSessions.length, 5, 60, "badge"),
+      makeChallenge("speed-30", "Prędkość 30", "Osiągnij kwalifikowany wynik 30 WPM.", bestWpm, 30, 90, "badge"),
+      makeChallenge("thousand-chars", "Tysiąc znaków", "Wpisz poprawnie 1000 znaków.", progress.totalCorrectChars || 0, 1000, 100, "badge"),
+      makeChallenge("streak-3", "Trzy dni mocy", "Zbuduj serię 3 dni treningu.", streak.longest, 3, 80, "badge"),
+      makeChallenge("tutorial", "Technika opanowana", "Ukończ cały samouczek techniki.", (progress.tutorialCompleted || []).length, tutorialGoal, 120, "badge")
+    ];
+    return {
+      today,
+      weekStart,
+      daily,
+      weekly,
+      badges,
+      completedToday: daily.filter(item => item.completed).length,
+      unlockedBadges: badges.filter(item => item.completed).length,
+      claimable: [...daily, ...weekly, ...badges].filter(item => item.completed && !item.claimed)
+    };
+  }
+
+  function claimReward(progress, claimId, reward) {
+    if (!progress || !claimId) return false;
+    progress.claimedRewards = Array.isArray(progress.claimedRewards) ? progress.claimedRewards : [];
+    if (progress.claimedRewards.includes(String(claimId))) return false;
+    progress.claimedRewards.push(String(claimId));
+    progress.bonusSparks = Math.max(0, number(progress.bonusSparks, 0)) + Math.max(0, number(reward, 0));
+    return true;
+  }
+
   return {
     DATA_VERSION,
     DEFAULT_PROFILE,
@@ -563,6 +646,9 @@
     analyzeTechnique,
     analyzeKeyPerformance,
     coachAnalysis,
-    generateAdaptiveDrill
+    generateAdaptiveDrill,
+    weekStartKey,
+    challengeSummary,
+    claimReward
   };
 });

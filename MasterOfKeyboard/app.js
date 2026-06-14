@@ -68,7 +68,7 @@ const lessonTheory = [
 ];
 
 const interfaceTourSteps = [
-  { view: "practice", selector: ".main-nav", kicker: "NAWIGACJA", title: "Twoja mapa treningu", copy: "Z tego menu przejdziesz do samouczka, lekcji, własnego tekstu, gier, testu szybkości i raportu postępów." },
+  { view: "practice", selector: ".main-nav", kicker: "NAWIGACJA", title: "Twoja mapa treningu", copy: "Z tego menu przejdziesz do samouczka, lekcji, własnego tekstu, gier, wyzwań, testu szybkości i raportu postępów." },
   { view: "practice", selector: "#practice-view .lesson-track", kicker: "LEKCJE", title: "Uczysz się krok po kroku", copy: "Każdy etap dodaje nowe klawisze. Możesz wrócić do wcześniejszej lekcji i poprawić dokładność." },
   { view: "practice", selector: "#practice-view .typing-card", kicker: "ĆWICZENIE", title: "Patrz na tekst, nie na dłonie", copy: "Aktualny znak jest wyraźnie zaznaczony. Pisz spokojnie, a aplikacja policzy tempo, dokładność i serię." },
   { view: "practice", selector: "#practice-view .coach-grid", kicker: "PODPOWIEDŹ DŁONI", title: "Wiesz, którego palca użyć", copy: "Podświetlona dłoń i palec pokazują właściwy ruch dla następnego znaku." },
@@ -77,6 +77,7 @@ const interfaceTourSteps = [
   { view: "custom", selector: "#custom-view .custom-editor-card", kicker: "WŁASNY TEKST", title: "Ćwicz na materiale, który naprawdę piszesz", copy: "Wklej dowolny tekst, a aplikacja zamieni go w pełny trening z podświetlaniem, statystykami i analizą techniki." },
   { view: "tutorial", selector: "#tutorial-view .tutorial-guide", kicker: "SAMOUCZEK", title: "Najpierw zbuduj dobrą technikę", copy: "Samouczek prowadzi od ułożenia dłoni przez pojedyncze palce aż do pełnych zdań." },
   { view: "game", selector: "#game-view .game-library", kicker: "SALON GIER", title: "Refleks też może uczyć", copy: "Gry utrwalają położenie klawiszy, rytm, polskie znaki i pamięć palców bez monotonii." },
+  { view: "challenges", selector: "#challenges-view .challenge-hero", kicker: "WYZWANIA I ODZNAKI", title: "Regularność zamienia się w nagrody", copy: "Misje wykorzystują prawdziwe wyniki treningów. Ukończ cel, odbierz iskry i buduj kolekcję odznak." },
   { view: "speed", selector: "#speed-view .speed-layout", kicker: "TEST SZYBKOŚCI", title: "Sprawdzaj postęp, nie ścigaj się", copy: "Test mierzy WPM, liczbę znaków i dokładność. Najpierw celuj w jakość, potem w tempo." },
   { view: "progress", selector: "#progress-view .progress-hero", kicker: "POSTĘPY", title: "Każdy trening zostawia ślad", copy: "Tu znajdziesz poziom, rekordy, historię sesji i mapę klawiszy, które wymagają więcej ćwiczeń." },
   { view: "practice", selector: ".guide-menu", kicker: "WRÓĆ W DOWOLNEJ CHWILI", title: "Dwa osobne przewodniki", copy: "Oprowadzanie przypomina funkcje aplikacji, a „Jak pisać?” pokazuje dokładną technikę dłoni i plan codziennego treningu." }
@@ -262,7 +263,7 @@ function init() {
   loadVisitorCount();
   syncActiveGuidance();
   const requestedView = new URLSearchParams(location.search).get("view");
-  if (["practice", "trainer", "custom", "game", "speed", "progress", "tutorial"].includes(requestedView)) switchView(requestedView);
+  if (["practice", "trainer", "custom", "game", "challenges", "speed", "progress", "tutorial"].includes(requestedView)) switchView(requestedView);
   else document.getElementById("practice-text").focus();
   if (!progress.profile.configured) {
     setTimeout(openProfileModal, 350);
@@ -1754,6 +1755,7 @@ function switchView(name) {
   if (name === "speed") document.getElementById("speed-text").focus();
   if (name === "custom") document.getElementById("custom-text-input").focus();
   if (name === "trainer") renderTrainer();
+  if (name === "challenges") renderChallenges();
   if (name === "progress") renderProgress();
   renderMotivation(name === "practice" ? sessionMotivationState(practice) : "ready");
   syncActiveGuidance();
@@ -1817,6 +1819,17 @@ function initPwa() {
 
 function bindEvents() {
   document.querySelectorAll(".nav-item").forEach(item => item.addEventListener("click", () => switchView(item.dataset.view)));
+  document.getElementById("challenges-view").addEventListener("click", event => {
+    const button = event.target.closest("[data-claim-reward]");
+    if (!button) return;
+    const reward = Number(button.dataset.reward) || 0;
+    if (!Core.claimReward(progress, button.dataset.claimReward, reward)) return;
+    saveProgress();
+    renderChallenges();
+    renderMotivation("streak");
+    feedbackSound("correct");
+    showToast(`Nagroda odebrana: +${reward} iskier`);
+  });
   document.querySelector(".mobile-menu").addEventListener("click", () => document.querySelector(".sidebar").classList.toggle("open"));
   document.getElementById("profile-shortcut").addEventListener("click", openProfileModal);
   document.getElementById("start-interface-tour").addEventListener("click", startInterfaceTour);
@@ -2032,11 +2045,62 @@ function updateDaily() {
 
 function calculateSparks() {
   const gameSessions = (progress.sessions || []).filter(session => session.kind === "game").length;
-  return progress.completed.length * 40 + progress.tutorialCompleted.length * 25 + Math.floor(progress.totalChars / 20) + gameSessions * 15;
+  return progress.completed.length * 40 + progress.tutorialCompleted.length * 25 + Math.floor(progress.totalChars / 20) + gameSessions * 15 + (progress.bonusSparks || 0);
 }
 
 function updateRewards() {
   setText("focus-points", calculateSparks());
+  if (activeView === "challenges") renderChallenges();
+}
+
+function challengeActionMarkup(item) {
+  if (item.claimed) return `<span class="challenge-claimed">ODEBRANO</span>`;
+  if (item.completed) return `<button class="challenge-claim" data-claim-reward="${item.claimId}" data-reward="${item.reward}">Odbierz +${item.reward} ✦</button>`;
+  return `<span class="challenge-reward">+${item.reward} ✦</span>`;
+}
+
+function challengeRowMarkup(item) {
+  const percent = Math.min(100, Math.round(item.value / item.target * 100));
+  return `<div class="challenge-row ${item.completed ? "complete" : ""}">
+    <span class="challenge-check">${item.completed ? "✓" : ""}</span>
+    <div class="challenge-row-copy"><strong>${item.title}</strong><small>${item.copy}</small><div class="challenge-progress"><i style="width:${percent}%"></i></div><em>${item.value.toLocaleString("pl-PL")} / ${item.target.toLocaleString("pl-PL")}</em></div>
+    ${challengeActionMarkup(item)}
+  </div>`;
+}
+
+function badgeMarkup(item, index) {
+  const icons = ["◒", "FJ", "◎", "◆", "30", "1K", "3", "✓"];
+  const percent = Math.min(100, Math.round(item.value / item.target * 100));
+  return `<article class="achievement-badge ${item.completed ? "unlocked" : ""}">
+    <div class="badge-medal"><span>${icons[index] || "✦"}</span><i></i></div>
+    <div class="badge-copy"><span>${item.completed ? "ODZNAKA ODBLOKOWANA" : `${percent}% POSTĘPU`}</span><h3>${item.title}</h3><p>${item.copy}</p></div>
+    <div class="badge-footer"><span>${item.value.toLocaleString("pl-PL")} / ${item.target.toLocaleString("pl-PL")}</span>${challengeActionMarkup(item)}</div>
+  </article>`;
+}
+
+function renderChallenges() {
+  const summary = Core.challengeSummary(progress, { tutorialGoal: tutorialStages.length });
+  const sparks = calculateSparks();
+  const level = Math.floor(sparks / 300) + 1;
+  const levelProgress = sparks % 300 / 3;
+  const audience = progress.profile.audience || "adult";
+  setText("challenge-level", level);
+  setText("challenge-sparks", `${sparks.toLocaleString("pl-PL")} iskier`);
+  setText("challenge-today-count", `${summary.completedToday} / ${summary.daily.length}`);
+  setText("challenge-badge-count", `${summary.unlockedBadges} / ${summary.badges.length}`);
+  document.getElementById("challenge-level-bar").style.width = `${levelProgress}%`;
+  setText("challenge-next-title", summary.claimable.length
+    ? audience === "child-young" ? "Nagroda czeka na odbiór! 🎁" : "Masz nagrodę gotową do odbioru"
+    : summary.completedToday === summary.daily.length ? "Dzisiejsze misje wykonane" : "Kolejny mały cel już czeka");
+  setText("challenge-next-copy", summary.claimable.length
+    ? `Odbierz ${summary.claimable.length} ${polishCount(summary.claimable.length, "nagrodę", "nagrody", "nagród")} i dodaj iskry do swojego poziomu.`
+    : `Do poziomu ${level + 1} brakuje ${300 - sparks % 300} iskier. Każdy ukończony trening przybliża nagrodę.`);
+  setText("challenge-claimable-count", summary.claimable.length
+    ? `${summary.claimable.length} ${polishCount(summary.claimable.length, "nagroda czeka", "nagrody czekają", "nagród czeka")}`
+    : "Wszystkie zdobyte nagrody odebrane");
+  document.getElementById("daily-challenges").innerHTML = summary.daily.map(challengeRowMarkup).join("");
+  document.getElementById("weekly-challenges").innerHTML = summary.weekly.map(challengeRowMarkup).join("");
+  document.getElementById("challenge-badges").innerHTML = summary.badges.map(badgeMarkup).join("");
 }
 
 async function loadVisitorCount() {

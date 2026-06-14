@@ -18,7 +18,9 @@ Interaktywna aplikacja wspomagająca naukę pisania bezwzrokowego.
 - osobny tryb dziecięcy z przewodnikami Klawikiem i Iskrą, prostszym językiem,
   wspierającymi komunikatami oraz motywatorami reagującymi na przebieg ćwiczenia,
 - osiem motywów, w tym dziecięce warianty Cukierki i Kosmos,
-- trening na własnym tekście oraz możliwość instalacji aplikacji jako PWA.
+- trening na własnym tekście oraz możliwość instalacji aplikacji jako PWA,
+- centrum wyzwań z misjami dziennymi i tygodniowymi, odznakami oraz nagrodami
+  w iskrach wyliczanymi z rzeczywistych wyników treningowych.
 
 ## Publiczna wersja
 

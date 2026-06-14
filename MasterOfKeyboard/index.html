@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20260614-1">
+  <link rel="stylesheet" href="styles.css?v=20260614-2">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -48,6 +48,10 @@
         <button class="nav-item" data-view="game">
           <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M8 8h8a5 5 0 0 1 4.7 6.8l-1.2 3.1a2.5 2.5 0 0 1-4.2.7L13.8 17h-3.6l-1.5 1.6a2.5 2.5 0 0 1-4.2-.7l-1.2-3.1A5 5 0 0 1 8 8Z"/><path d="M7 12v3M5.5 13.5h3M16 12.5h.01M18 14.5h.01"/></svg></span>
           <span>Gry</span>
+        </button>
+        <button class="nav-item" data-view="challenges">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0V4Z"/><path d="M8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 12v5M8 20h8M10 17h4"/></svg></span>
+          <span>Wyzwania</span>
         </button>
         <button class="nav-item" data-view="speed">
           <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5.6 19a9 9 0 1 1 12.8 0"/><path d="m12 13 4-4M8 19h8"/></svg></span>
@@ -461,6 +465,43 @@
         </div>
       </section>
 
+      <section class="view" id="challenges-view">
+        <div class="section-heading challenge-heading">
+          <div><span class="eyebrow">Etap 5 · grywalizacja i regularność</span><h2>Centrum wyzwań</h2><p>Realne ćwiczenia odblokowują odznaki i dodatkowe iskry. Każdy mały krok przybliża kolejny poziom.</p></div>
+          <span class="challenge-reset-copy">Misje dzienne odnawiają się każdego dnia</span>
+        </div>
+
+        <article class="challenge-hero">
+          <div class="challenge-level-orb"><span>POZIOM</span><strong id="challenge-level">1</strong><small id="challenge-sparks">0 iskier</small></div>
+          <div class="challenge-hero-copy">
+            <span class="eyebrow">Droga mistrza klawiatury</span>
+            <h2 id="challenge-next-title">Pierwsze nagrody już czekają</h2>
+            <p id="challenge-next-copy">Ukończ misję lub odblokuj odznakę, aby zdobyć dodatkowe iskry.</p>
+            <div class="challenge-level-track"><i id="challenge-level-bar"></i></div>
+          </div>
+          <div class="challenge-hero-stats">
+            <div><span>Dziś</span><strong id="challenge-today-count">0 / 3</strong><small>ukończone misje</small></div>
+            <div><span>Odznaki</span><strong id="challenge-badge-count">0 / 8</strong><small>odblokowane</small></div>
+          </div>
+        </article>
+
+        <div class="challenge-columns">
+          <article class="challenge-panel daily-challenge-panel">
+            <div class="card-title"><div><span class="eyebrow">Misje dzienne</span><h3>Trzy krótkie cele na dziś</h3></div><span class="challenge-period">DZISIAJ</span></div>
+            <div class="challenge-list" id="daily-challenges"></div>
+          </article>
+          <article class="challenge-panel weekly-challenge-panel">
+            <div class="card-title"><div><span class="eyebrow">Misje tygodniowe</span><h3>Regularność daje największą moc</h3></div><span class="challenge-period">TEN TYDZIEŃ</span></div>
+            <div class="challenge-list" id="weekly-challenges"></div>
+          </article>
+        </div>
+
+        <section class="badge-section">
+          <div class="badge-section-head"><div><span class="eyebrow">Kolekcja osiągnięć</span><h2>Odznaki mistrza</h2><p>Od pierwszej sesji aż po pełne opanowanie techniki.</p></div><span id="challenge-claimable-count">Brak nagród do odebrania</span></div>
+          <div class="badge-grid" id="challenge-badges"></div>
+        </section>
+      </section>
+
       <section class="view" id="speed-view">
         <div class="section-heading">
           <div><span class="eyebrow">Próba czasowa</span><h2>Test szybkości</h2><p>Pisz naturalnie i dokładnie. Wynik obliczymy po zakończeniu czasu.</p></div>
@@ -504,7 +545,7 @@
           <div class="best-result"><span>Najlepsze tempo</span><strong><span id="best-wpm">0</span> WPM</strong><small>Twój kwalifikowany rekord</small></div>
         </div>
         <article class="profile-settings-card">
-          <div class="card-title"><div><span class="eyebrow">Profil treningowy</span><h3>Ćwicz na swojej klawiaturze i według własnego celu</h3></div><span class="data-version">DANE V4</span></div>
+          <div class="card-title"><div><span class="eyebrow">Profil treningowy</span><h3>Ćwicz na swojej klawiaturze i według własnego celu</h3></div><span class="data-version">DANE V5</span></div>
           <div class="profile-settings-grid">
             <label>Grupa wiekowa<select id="profile-audience"><option value="adult">Dorosły</option><option value="child-young">Dziecko 6–9 lat</option><option value="child-older">Dziecko 10–12 lat</option><option value="teen">Nastolatek 13–17 lat</option></select></label>
             <label>System i klawiatura<select id="profile-platform"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select></label>
@@ -586,7 +627,7 @@
   </div>
   <div class="toast" id="toast"></div>
 
-  <script src="core.js?v=20260614-1"></script>
-  <script src="app.js?v=20260614-1"></script>
+  <script src="core.js?v=20260614-2"></script>
+  <script src="app.js?v=20260614-2"></script>
 </body>
 </html>

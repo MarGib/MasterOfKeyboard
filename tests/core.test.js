@@ -42,13 +42,15 @@ test("migrates legacy progress without losing lessons or sessions", () => {
     totalChars: 400,
     dailySeconds: 120
   }, new Date(2026, 5, 13, 12));
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, 5);
   assert.deepEqual(migrated.completed, [0, 1]);
   assert.equal(migrated.sessions[0].kind, "game");
   assert.equal(migrated.sessions[0].wpm, null);
   assert.equal(migrated.totalCorrectChars, 400);
   assert.equal(migrated.activityDays["2026-06-13"], 120);
   assert.equal(migrated.profile.audience, "adult");
+  assert.deepEqual(migrated.claimedRewards, []);
+  assert.equal(migrated.bonusSparks, 0);
   assert.deepEqual(migrated.technique.rhythmIntervals, []);
 });
 
@@ -91,6 +93,33 @@ test("preserves a selected age group when migrating progress", () => {
   const progress = core.migrateProgress({ profile: { audience: "child-young", platform: "windows", goal: "start", configured: true } });
   assert.equal(progress.profile.audience, "child-young");
   assert.equal(progress.profile.configured, true);
+});
+
+test("builds daily, weekly and badge challenges from real training data", () => {
+  const now = new Date(2026, 5, 14, 18);
+  const progress = core.createDefaultProgress(now);
+  progress.profile.dailyGoalMinutes = 5;
+  progress.activityDays = { "2026-06-12": 120, "2026-06-13": 180, "2026-06-14": 300 };
+  progress.completed = [0];
+  progress.totalCorrectChars = 1200;
+  progress.sessions = [
+    core.makeSessionRecord({ kind: "lesson", label: "Lekcja", endedAt: now, attempts: 40, correctChars: 39, accuracy: 98, durationSeconds: 120 }),
+    core.makeSessionRecord({ kind: "game", label: "Gra", endedAt: now, attempts: 20, correctChars: 18, accuracy: 90, durationSeconds: 60 })
+  ];
+  const summary = core.challengeSummary(progress, { now, tutorialGoal: 10 });
+  assert.equal(summary.daily.every(item => item.completed), true);
+  assert.equal(summary.weekly[0].completed, true);
+  assert.equal(summary.badges.find(item => item.id === "home-row").completed, true);
+  assert.equal(summary.badges.find(item => item.id === "thousand-chars").completed, true);
+  assert.ok(summary.claimable.length >= 5);
+});
+
+test("claims each challenge reward only once", () => {
+  const progress = core.createDefaultProgress();
+  assert.equal(core.claimReward(progress, "badge-first-session", 25), true);
+  assert.equal(core.claimReward(progress, "badge-first-session", 25), false);
+  assert.equal(progress.bonusSparks, 25);
+  assert.deepEqual(progress.claimedRewards, ["badge-first-session"]);
 });
 
 test("detects the finger movement direction for keyboard rows", () => {
