@@ -6,6 +6,24 @@ All notable changes to Master of Keyboard are documented here. The project uses
 Tutaj dokumentowane są najważniejsze zmiany w Master of Keyboard. Projekt
 korzysta z [wersjonowania semantycznego](https://semver.org/lang/pl/).
 
+## [2.1.1] - 2026-06-14
+
+### English
+
+- Completed translations for every interface and dynamically generated text.
+- Added curated terminology for the smart coach, spaced repetition and
+  commonly confused keys in all supported languages.
+- Added an automatic translation-completeness check to every test run.
+
+### Polski
+
+- Uzupełniono tłumaczenia wszystkich tekstów interfejsu i komunikatów
+  generowanych dynamicznie.
+- Dopracowano terminologię inteligentnego trenera, powtórek rozłożonych w czasie
+  i mylonych klawiszy we wszystkich obsługiwanych językach.
+- Dodano automatyczną kontrolę kompletności tłumaczeń do każdego uruchomienia
+  testów.
+
 ## [2.1.0] - 2026-06-14
 
 ### English

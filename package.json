@@ -1,9 +1,11 @@
 {
   "name": "master-of-keyboard",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Adaptive, multilingual touch-typing trainer",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "i18n:generate": "node scripts/generate-i18n.mjs",
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "test": "node scripts/check-i18n.mjs && node --test tests/*.test.js"
   }
 }
