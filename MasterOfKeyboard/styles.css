@@ -790,6 +790,160 @@ body[data-theme="neon"] .technique-show-card { border-color: rgba(45,239,255,.42
 .tutorial-keyboard-wrap .key,
 #game-view .game-bottom .key { font-size: 9px; }
 
+/* Spacious typography pass: use available room without compromising compact layouts. */
+@media (min-width: 1101px) and (min-height: 851px) {
+  .welcome h1 { font-size: 20px; }
+  .eyebrow { font-size: 10px; }
+  .section-heading p { font-size: 14px; line-height: 1.55; }
+  .ghost-button, .primary-button { font-size: 12px; }
+  .motivation-banner span { font-size: 9px; }
+  .motivation-banner strong { font-size: 14px; }
+  .motivation-banner p { font-size: 11px; }
+
+  .stat-label,
+  .stat-card strong small,
+  .typing-card-head,
+  .next-key-hint,
+  .key-press-label { font-size: 11px; }
+  .card-title h3, .finger-card h3, .keyboard-top h3, .report-card h3 { font-size: 16px; }
+  .live-badge { font-size: 9px; }
+  .coach-tip, .finger-card p, .legend-row, .legend-row b { font-size: 11px; }
+  .smart-coach-copy > span, .smart-coach-goal span { font-size: 10px; }
+  .smart-coach-copy strong { font-size: 13px; }
+  .smart-coach-copy p { font-size: 11px; }
+
+  .tutorial-path-head { font-size: 10px; }
+  .tutorial-path-head strong { font-size: 13px; }
+  .tutorial-step > span { font-size: 10px; }
+  .tutorial-step strong { font-size: 11px; }
+  .tutorial-step small { font-size: 9px; }
+  .tutorial-stage-label { font-size: 10px; }
+  .tutorial-guide h2 { font-size: 29px; }
+  .tutorial-guide p { font-size: 12px; }
+  .tutorial-instruction, .tutorial-instruction span { font-size: 11px; }
+  .tutorial-tip-banner span { font-size: 9px; }
+  .tutorial-tip-banner strong { font-size: 12px; }
+  .tutorial-tip-banner p { font-size: 10px; }
+  .tutorial-score > span, .tutorial-score small { font-size: 9px; }
+  .tutorial-posture h3 { font-size: 14px; }
+  .tutorial-posture p, .tutorial-check { font-size: 11px; }
+  .tutorial-feedback { font-size: 10px; }
+  .technique-strip > div { font-size: 10px; }
+  .theory-card summary span, .theory-card > div span { font-size: 10px; }
+  .theory-card summary strong { font-size: 12px; }
+  .theory-card p, .theory-card ul { font-size: 11px; }
+  .theory-card .theory-principle strong { font-size: 12px; }
+
+  .trainer-readiness span, .trainer-readiness small { font-size: 9px; }
+  .trainer-status { font-size: 11px; }
+  .trainer-diagnosis p { font-size: 13px; }
+  .trainer-focus > span, .trainer-action > span, .trainer-action small { font-size: 11px; }
+  .trainer-action > strong { font-size: 16px; }
+  .trainer-action button { font-size: 11px; }
+  .trainer-card h3 { font-size: 16px; }
+  .trainer-card .card-title > small { font-size: 9px; }
+  .trainer-plan strong { font-size: 12px; }
+  .trainer-plan small, .trainer-plan em { font-size: 10px; }
+  .trainer-signals span, .trainer-signals small { font-size: 10px; }
+  .trainer-key-grid small { font-size: 10px; }
+  .trainer-advice-card p { font-size: 12px; }
+  .trainer-advice-card li, .trainer-advice-card button { font-size: 11px; }
+
+  .custom-text-stats span { font-size: 10px; }
+  .custom-info-card li, .custom-samples button, .pwa-card p { font-size: 11px; }
+
+  .challenge-reset-copy, .challenge-period { font-size: 10px; }
+  .challenge-level-orb span, .challenge-level-orb small { font-size: 10px; }
+  .challenge-hero-copy p { font-size: 12px; }
+  .challenge-hero-stats span, .challenge-hero-stats small { font-size: 10px; }
+  .challenge-panel h3 { font-size: 17px; }
+  .challenge-row-copy strong { font-size: 12px; }
+  .challenge-row-copy small { font-size: 10px; }
+  .challenge-row-copy em { font-size: 9px; }
+  .challenge-claim, .challenge-reward, .challenge-claimed { font-size: 10px; }
+  .badge-section-head p, .badge-section-head > span { font-size: 11px; }
+  .badge-copy > span { font-size: 9px; }
+  .badge-copy h3 { font-size: 14px; }
+  .badge-copy p, .badge-footer > span { font-size: 10px; }
+  .badge-footer .challenge-reward, .badge-footer .challenge-claimed { font-size: 9px; }
+
+  .tech-lab-heading p { font-size: 12px; }
+  .tech-sample-count { font-size: 10px; }
+  .tech-lab-title h3 { font-size: 16px; }
+  .tech-lab-title > strong small, .tech-lab-title > small, .tech-lab-card > p { font-size: 10px; }
+  .lab-slow-keys strong, .lab-rhythm-status b { font-size: 12px; }
+  .lab-slow-keys small, .lab-rhythm-status span, .lab-confusions small, .lab-hand-balance small { font-size: 9px; }
+  .lab-empty, .lab-hand-balance span { font-size: 10px; }
+  .lab-finger-grid span, .lab-finger-grid small { font-size: 8px; }
+  .lab-finger-grid strong { font-size: 10px; }
+
+  .game-hud span, .game-kicker, .arcade-kicker { font-size: 10px; }
+  .game-mode-card strong { font-size: 11px; }
+  .game-mode-card small { font-size: 10px; }
+  .game-overlay p, .arcade-challenge p { font-size: 13px; }
+  .game-bottom strong { font-size: 13px; }
+
+  .duration-pills button, .timer-display, .speed-actions { font-size: 11px; }
+  .speed-result-panel p { font-size: 12px; }
+  .speed-result-numbers span { font-size: 9px; }
+  .speed-stats span, .speed-stats small { font-size: 10px; }
+  .progress-hero p { font-size: 12px; }
+  .level-orb span, .level-orb small, .best-result span, .best-result small { font-size: 10px; }
+  .summary-list span { font-size: 11px; }
+  .summary-list strong { font-size: 15px; }
+  .chart-bar::before, .chart-col small { font-size: 9px; }
+  .mastery-key { font-size: 11px; }
+  .profile-settings-card label, .profile-modal-fields label { font-size: 11px; }
+  .profile-settings-card select, .profile-modal-fields select { font-size: 12px; }
+  .profile-settings-card p { font-size: 11px; }
+  .session-row strong { font-size: 12px; }
+  .session-row small, .report-card .card-title > small { font-size: 10px; }
+  .session-metric b { font-size: 13px; }
+  .session-metric span { font-size: 9px; }
+
+  .tour-bubble { width: min(420px,calc(100vw - 24px)); }
+  .tour-bubble-head, .tour-bubble-head button, .tour-kicker { font-size: 10px; }
+  .tour-bubble h2 { font-size: 29px; }
+  .tour-bubble p { font-size: 13px; }
+
+  .technique-show-card { width: min(1240px,100%); min-height: min(760px,calc(100vh - 48px)); padding: 40px; }
+  .technique-show-progress, .technique-kicker { font-size: 11px; }
+  .technique-slide { grid-template-columns: minmax(0,.9fr) minmax(480px,1.1fr); gap: 58px; padding: 42px 0; }
+  .technique-slide-copy h2 { max-width: 520px; font-size: clamp(38px,4vw,58px); }
+  .technique-slide-copy > p { max-width: 560px; font-size: 15px; line-height: 1.7; }
+  .technique-slide-copy ul { gap: 13px; }
+  .technique-slide-copy li { font-size: 14px; line-height: 1.6; }
+  .technique-slide-visual { min-height: 470px; padding: 40px; }
+  .visual-caption { font-size: 12px; }
+  .demo-key-row kbd, .finger-map b, .row-reach > i, .function-keys kbd,
+  .demo-screen b, .no-look strong, .learning-path b, .reward-cards strong { font-size: 12px; }
+  .finger-map span, .row-reach span, .function-keys small, .function-arrows,
+  .learning-path span, .daily-plan small, .daily-plan span, .reward-orb small,
+  .reward-cards span { font-size: 11px; }
+  .row-reach b { font-size: 15px; }
+}
+
+@media (min-width: 1500px) and (min-height: 950px) {
+  .technique-show-card { width: min(1450px,calc(100vw - 72px)); min-height: min(880px,calc(100vh - 60px)); padding: 48px; }
+  .technique-slide { grid-template-columns: minmax(0,.92fr) minmax(580px,1.08fr); gap: 72px; padding: 54px 0; }
+  .technique-slide-copy h2 { max-width: 620px; font-size: clamp(48px,4vw,68px); }
+  .technique-slide-copy > p { max-width: 650px; font-size: 18px; }
+  .technique-slide-copy li { font-size: 16px; }
+  .technique-slide-visual { min-height: 560px; padding: 50px; }
+  .visual-caption { font-size: 14px; }
+  .demo-hands { margin-bottom: 16px; transform: scale(1.18); }
+  .demo-key-row { transform: scale(1.18); }
+  .demo-key-row kbd { width: 46px; height: 46px; font-size: 14px; }
+  .demo-hand { gap: 7px; padding: 26px 19px 15px; }
+  .demo-hand i { width: 20px; height: 70px; }
+  .demo-hand i:nth-child(1), .demo-hand i:nth-child(4) { height: 52px; }
+  .finger-map div { min-height: 82px; padding: 15px; }
+  .row-reach div { padding: 20px; }
+  .function-keys kbd { min-height: 82px; }
+  .learning-path div { grid-template-columns: 42px 1fr; padding: 13px; }
+  .learning-path b { width: 42px; height: 42px; }
+}
+
 @media (max-width: 1450px) {
   .game-library { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
