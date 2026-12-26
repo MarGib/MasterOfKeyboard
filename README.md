@@ -8,6 +8,8 @@
 
 [https://margib.github.io/MasterOfKeyboard/](https://margib.github.io/MasterOfKeyboard/)
 
+![Lesson view with live coach and on-screen keyboard](docs/screenshot.png)
+
 ---
 
 ## English
